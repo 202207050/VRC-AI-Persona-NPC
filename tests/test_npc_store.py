@@ -133,7 +133,7 @@ class StoreNpcTests(StoreFixture):
     def test_cloud_export_has_both_and_no_private_memory(self):
         with patch.object(persona_ai, "load_env", side_effect=AssertionError("must not open .env")):
             data = export_cloud_prompt.build_all()
-        self.assertEqual(set(data["personas"]), {"kwonjun", "itoa"})
+        self.assertEqual(set(data["personas"]), {"kwonjun", "itoa", "sensei"})
         self.assertEqual(data["personas"]["kwonjun"]["system_fixed"], data["system_fixed"])
         self.assertEqual(data["personas"]["itoa"]["npc_name"], "ITOAR")
         self.assertEqual(data, json.loads((ROOT.parent / "cloud/src/prompt.json").read_text(encoding="utf-8")))

@@ -28,8 +28,17 @@ from voice_options import (DEFAULT_EFFORT, DEFAULT_MODEL, MODEL_RATES, clean_hin
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_PERSONA = "persona.md"
-NPC_IDS = ("kwonjun", "itoa")
-DEFAULT_NPC_NAMES = {"kwonjun": "kwonjun", "itoa": "ITOAR"}
+# The NPC roster (D188): W04's Tools/contract/npcs_v1.json, or the copy export_cloud_prompt writes next to this
+# file for a standalone voice checkout. Order is fixed (0 = kwonjun, 1 = itoa): old data and baked world URLs.
+ROSTER_SOURCE = os.path.join(os.path.dirname(HERE), "contract", "npcs_v1.json")
+ROSTER_PACKAGED = os.path.join(HERE, "npcs.generated.json")
+with open(ROSTER_SOURCE if os.path.isfile(ROSTER_SOURCE) else ROSTER_PACKAGED, encoding="utf-8") as _f:
+    ROSTER = json.load(_f)["npcs"]
+NPC_IDS = tuple(npc["id"] for npc in ROSTER)
+DEFAULT_NPC_NAMES = {npc["id"]: npc["name"] for npc in ROSTER}
+DEFAULT_NPC_ON = {npc["id"]: npc["default_on"] for npc in ROSTER}
+# The one small-talk pair (smalltalk.json key "kwonjun,itoa", the world's NPC_CHAT_REQ). Sensei is not in it yet.
+SMALLTALK_PAIR = ("kwonjun", "itoa")
 LEGACY_NPC_NAMES = {"kwonjun": "권준", "itoa": "이토아"}
 # Lines of older default personas -> today's line (personas/*.md, persona.md). A saved persona line is swapped
 # only while it is still word for word an old default, so lines the user changed stay as they are.
@@ -39,6 +48,10 @@ _SPEECH = ("- 친근하고 편한 반말. 평범한 20대 어른처럼 담백하
 _QUESTIONS = "- 상대 말에 관심을 보이고 편하게 받아 준다. 질문은 대화가 이어질 때 가끔만 한다."
 _NO_HABIT = " 먹을 것이나 장난감 같은 소재를 습관처럼 꺼내지 않는다."
 _KWONJUN_LIKES = "- 밤 풍경, 영화, 음악, 소파에서 쉬는 걸 좋아한다." + _NO_HABIT
+# D188: the friends line names both housemates (Sensei joined).
+_SENSEI_FRIEND = "Sensei는 밤에 그림을 그리는 느긋한 친구다."
+_KWONJUN_FRIENDS = "- 함께 사는 ITOAR는 차분하고 다정한 친구고, " + _SENSEI_FRIEND
+_ITOA_FRIENDS = "- 함께 사는 kwonjun은 차분하고 밤 풍경과 영화를 좋아하는 친구고, " + _SENSEI_FRIEND
 _OLD_SPEECH = {
     "- 친근하고 편한 반말. 말끝을 귀엽게 늘이거나 아이 같은 말투를 쓰지 않는다. 장난기가 조금 있지만 상대를 놀리거나 무시하지는 않는다.": _SPEECH,
     "- 친근한 반말. 장난기가 조금 있지만 상대를 놀리거나 무시하지는 않는다.": _SPEECH,
@@ -47,16 +60,18 @@ _OLD_SPEECH = {
 OLD_DEFAULT_LINES = {
     "kwonjun": {
         **_OLD_SPEECH,
-        # the 2026-11-20 rename (이토아 -> ITOAR) and t141 in one step
-        "- 함께 사는 이토아는 밝고 호기심이 많으며 귤을 좋아하는 친구다.": "- 함께 사는 ITOAR는 차분하고 다정한 친구다.",
-        "- 함께 사는 ITOAR는 밝고 호기심이 많으며 귤을 좋아하는 친구다.": "- 함께 사는 ITOAR는 차분하고 다정한 친구다.",
+        # the 2026-11-20 rename (이토아 -> ITOAR), t141 and the third NPC (D188) in one step
+        "- 함께 사는 이토아는 밝고 호기심이 많으며 귤을 좋아하는 친구다.": _KWONJUN_FRIENDS,
+        "- 함께 사는 ITOAR는 밝고 호기심이 많으며 귤을 좋아하는 친구다.": _KWONJUN_FRIENDS,
+        "- 함께 사는 ITOAR는 차분하고 다정한 친구다.": _KWONJUN_FRIENDS,
         "- 밤 풍경, 영화, 음악, 소파에서 뒹굴며 쉬는 걸 좋아한다.": _KWONJUN_LIKES,
         "- 밤 풍경, 영화, 소파에서 뒹굴기를 좋아한다.": _KWONJUN_LIKES,
     },
     "itoa": {
         **_OLD_SPEECH,
-        "- 함께 사는 권준은 장난기가 있고 밤 풍경과 영화를 좋아하는 친구다.": "- 함께 사는 kwonjun은 차분하고 밤 풍경과 영화를 좋아하는 친구다.",
-        "- 함께 사는 kwonjun은 장난기가 있고 밤 풍경과 영화를 좋아하는 친구다.": "- 함께 사는 kwonjun은 차분하고 밤 풍경과 영화를 좋아하는 친구다.",
+        "- 함께 사는 권준은 장난기가 있고 밤 풍경과 영화를 좋아하는 친구다.": _ITOA_FRIENDS,
+        "- 함께 사는 kwonjun은 장난기가 있고 밤 풍경과 영화를 좋아하는 친구다.": _ITOA_FRIENDS,
+        "- 함께 사는 kwonjun은 차분하고 밤 풍경과 영화를 좋아하는 친구다.": _ITOA_FRIENDS,
         "- 밤의 도시가 내려다보이는 높은 층 거실에 사는 밝고 호기심 많은 20대 초반 여성. 후드 차림.":
             "- 밤의 도시가 내려다보이는 높은 층 거실에 사는 20대 초반 여성. 후드 차림.",
         "- 귤을 아주 좋아한다. 손님과 귤을 나누고 새로운 이야기를 듣는 걸 좋아한다.":
@@ -443,10 +458,11 @@ class Store:
 
     def _renamed_persona(self, text: str) -> str:
         m = _NAME_RE.search(text)
-        legacy, default = LEGACY_NPC_NAMES[self.npc], DEFAULT_NPC_NAMES[self.npc]
-        if m and _one_line(m.group(1), MAX_NAME_CHARS) == legacy:
+        legacy, default = LEGACY_NPC_NAMES.get(self.npc), DEFAULT_NPC_NAMES[self.npc]
+        if legacy and m and _one_line(m.group(1), MAX_NAME_CHARS) == legacy:
             text = text[:m.start(1)] + default + text[m.end(1):]
-        text = re.sub(rf"(?m)^# {legacy}(?= 성격 설정(?: \(예시\))?$)", f"# {default}", text)
+        if legacy:
+            text = re.sub(rf"(?m)^# {legacy}(?= 성격 설정(?: \(예시\))?$)", f"# {default}", text)
         for old, new in OLD_DEFAULT_LINES.get(self.npc, {}).items():
             text = re.sub(rf"(?m)^{re.escape(old)}(?=\r?$)", lambda _: new, text)
         return text

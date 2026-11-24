@@ -22,8 +22,9 @@ import re
 import threading
 import time
 
+from persona_store import NPC_IDS as NPCS  # the roster (npcs_v1.json); unknown npc = the first
+
 VERSION = 1
-NPCS = ("kwonjun", "itoa")
 # k -> short Korean label (the world shows its own 3-language words; this is the reference).
 KINDS = {
     "listen": "듣는 중", "heard": "받아쓴 말", "think": "생각 중", "search": "검색 중", "source": "출처",

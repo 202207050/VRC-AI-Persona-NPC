@@ -18,6 +18,7 @@ CASES = json.loads((TOOLS / "contract" / "golden_replies.json").read_text(encodi
 ACTIVITY = json.loads((TOOLS / "contract" / "activity_v1.json").read_text(encoding="utf-8"))
 ERRORS = json.loads((TOOLS / "contract" / "errors.json").read_text(encoding="utf-8"))
 MEMORY = json.loads((TOOLS / "contract" / "memory_v1.json").read_text(encoding="utf-8"))
+ROSTER = [npc["id"] for npc in json.loads((TOOLS / "contract" / "npcs_v1.json").read_text(encoding="utf-8"))["npcs"]]
 
 
 def run_memory(fn, value):
@@ -115,7 +116,7 @@ class GoldenContractTests(unittest.TestCase):
         # activity.py keeps its own copy (the voice app is also a standalone repository): it must match.
         limits = ACTIVITY["limits"]
         self.assertEqual(activity.VERSION, ACTIVITY["v"])
-        self.assertEqual(list(activity.NPCS), ACTIVITY["npcs"])
+        self.assertEqual(list(activity.NPCS), ROSTER)   # the one NPC list (npcs_v1.json, D188)
         self.assertEqual(activity.KINDS, ACTIVITY["kinds"])
         self.assertEqual((activity.MAX_ROWS, activity.MAX_ACT_BYTES, activity.MAX_BODY_BYTES,
                           activity.MAX_TEXT_CHARS, activity.MAX_D_MS, activity.HISTORY_ROWS),
@@ -143,7 +144,7 @@ class GoldenContractTests(unittest.TestCase):
         self.assertEqual(chat["regex"], app.CHAT_REQ_RE.pattern)
         self.assertEqual((chat["limits"]["q_chars"], chat["limits"]["by_chars"]),
                          (app.CHAT_MAX_CHARS, persona_store.MAX_NAME_CHARS))
-        self.assertEqual(MEMORY["npcs"], list(activity.NPCS))
+        self.assertEqual(list(persona_store.NPC_IDS), ROSTER)
         self.assertEqual((cfg["people"], cfg["notes"], cfg["persona_lines"], cfg["card_chars"], cfg["profile_lines"],
                           cfg["cfg_bytes"]),
                          (cfg_bridge.MEMORY_PEOPLE, cfg_bridge.MEMORY_NOTES, cfg_bridge.MEMORY_PERSONA_LINES,

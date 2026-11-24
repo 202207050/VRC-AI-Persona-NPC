@@ -50,7 +50,7 @@ class MultiNpcTests(StoreFixture):
                         + gaze.LISTEN_ON, encoding="utf-8")
         tail = app.LogTail(str(path))
         try:
-            self.assertEqual(tail.npc_state, {"kwonjun": True, "itoa": False})
+            self.assertEqual(tail.npc_state, {"kwonjun": True, "itoa": False, "sensei": False})
             self.assertEqual(list(tail.lines()), [])
         finally:
             tail.close()

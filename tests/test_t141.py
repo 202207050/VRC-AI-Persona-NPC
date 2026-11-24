@@ -99,7 +99,7 @@ class T141(unittest.TestCase):
             self.assertEqual(saved, itoa.persona_text())
             self.assertIn("- 이름: ITOAR", saved)
             self.assertIn("- 밤의 도시가 내려다보이는 높은 층 거실에 사는 20대 초반 여성. 후드 차림.", saved)
-            self.assertIn("- 함께 사는 kwonjun은 차분하고 밤 풍경과 영화를 좋아하는 친구다.", saved)
+            self.assertIn("- 함께 사는 kwonjun은 차분하고 밤 풍경과 영화를 좋아하는 친구고, Sensei는 밤에 그림을 그리는 느긋한 친구다.", saved)
             self.assertIn("담백하게", saved)
             self.assertIn("질문은 대화가 이어질 때 가끔만 한다.", saved)
             self.assertIn("- 조용한 음악을 틀어 두고 밤 풍경을 보거나 산책하는 걸 좋아한다.", saved)
@@ -109,7 +109,7 @@ class T141(unittest.TestCase):
             # a Windows (CRLF) copy is read with universal newlines and written back with "\n"
             kwonjun = (root / "personas" / "kwonjun.md").read_bytes().decode("utf-8")
             self.assertEqual(kwonjun, "# kwonjun 성격 설정 (예시)\n- 이름: kwonjun\n"
-                                      "- 함께 사는 ITOAR는 차분하고 다정한 친구다.\n"
+                                      "- 함께 사는 ITOAR는 차분하고 다정한 친구고, Sensei는 밤에 그림을 그리는 느긋한 친구다.\n"
                                       "- 밤 풍경, 영화, 음악, 소파에서 쉬는 걸 좋아한다. "
                                       "먹을 것이나 장난감 같은 소재를 습관처럼 꺼내지 않는다.\n")
 

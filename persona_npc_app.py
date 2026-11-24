@@ -128,7 +128,8 @@ WORLD_STATE_EVENTS = (*TV_STATE_EVENTS, "MIRROR_STATE", "ACTIVITY")
 EVENT_RE = re.compile(r"\[W04AI\] (PTT_DOWN|PTT_UP|LISTEN_ON|LISTEN_OFF|NPC_STATE|NPC_CHAT_REQ|CHAT_REQ|AFFECTION_END|AFFECTION|NPC_POSE|GLOBAL|CONTENT_LEVEL|CMD_RESULT|" + "|".join(WORLD_STATE_EVENTS) + r")\b")
 # A visitor's text chat sent to this host's app (A2, t20; Tools/contract/memory_v1.json): the world's host
 # client logs it, the app answers it like speech with by = the speaker. id (optional) comes back as "req".
-CHAT_REQ_RE = re.compile(r"\[W04AI\] CHAT_REQ npc=(kwonjun|itoa)(?: id=([0-9]{1,9}))? by=(.+?) q=(.*?)\s*$")
+CHAT_REQ_RE = re.compile(r"\[W04AI\] CHAT_REQ npc=(" + "|".join(persona_store.NPC_IDS)
+                         + r")(?: id=([0-9]{1,9}))? by=(.+?) q=(.*?)\s*$")
 CHAT_MAX_CHARS = 200
 CMD_RESULT_RE = re.compile(r"\[W04AI\] CMD_RESULT npc=(\S+) cmd=([a-z][a-z0-9_]*) ok=([01]) reason=(.+?)\s*$")
 CONTENT_LEVEL_RE = re.compile(cfg_bridge._STAMP + r"\[W04AI\] CONTENT_LEVEL value=([0-2])\s*$")
@@ -139,6 +140,7 @@ POSE_RE = re.compile(r"\[W04AI\] NPC_POSE npc=(\S+) pose=(stand|sit|lie)\b")
 NPC_ADDRESS = {
     "kwonjun": re.compile(r"권\s*[준쥰]|(?<![a-z])kwon[\s-]*jung?(?![a-z])", re.IGNORECASE),
     "itoa": re.compile(r"이\s*토\s*[아알]|(?<![a-z])i[\s-]*to[\s-]*ar?(?![a-z])", re.IGNORECASE),
+    "sensei": re.compile(r"센\s*세|(?<![a-z])sensei(?![a-z])", re.IGNORECASE),
 }
 NPC_ALIASES = {"itoa": ("이토아", "이토하", "이토와", "토아", "ITOAR", "itoar", "이토")}
 SHORT_NPC_ADDRESS = r"(?<!\w){}(?=(?:한테|에게|야|아|가|는)?(?!\w))"
@@ -180,7 +182,14 @@ CMD_KIND_WORDS = (
     (("hug_release",), re.compile(r"안기|포옹|놔\s*줘|놓아\s*줘|hug", re.IGNORECASE)),
 )
 FOLLOW_UP_MS = 20_000
-DEFAULT_NPC_STATE = {"kwonjun": True, "itoa": False}
+# Every NPC of the roster, on as the world starts it (npcs_v1.json default_on). The app answers only kwonjun and
+# ITOAR (D150): NPC_STATE below reads only those two, so Sensei stays off here and its lines are ignored.
+DEFAULT_NPC_STATE = dict(persona_store.DEFAULT_NPC_ON)
+
+
+def pair_on(state):
+    """Both NPCs of the small-talk pair are on (a third NPC being off does not stop their small talk)."""
+    return all(state[npc] for npc in persona_store.SMALLTALK_PAIR)
 
 
 TOUCH_NOW_S = 15
@@ -1115,7 +1124,7 @@ class DialogReply(TimedReply):
         self["steps"] = [{"do": "gesture", "gesture": gesture}]
 
     def valid(self):
-        return self.tail.npc_epoch == self.epochs and all(self.tail.npc_state.values())
+        return self.tail.npc_epoch == self.epochs and pair_on(self.tail.npc_state)
 
 
 class ReplyQueue(queue.Queue):
@@ -1730,7 +1739,7 @@ def watch_log(log_dir: str, rec, tr: Transcriber, save: bool, brain=None, store=
         return not muted and epoch == current
 
     def explicit_chat(job, previous=None):
-        if job.tail is None or not all(job.tail.npc_state.values()):
+        if job.tail is None or not pair_on(job.tail.npc_state):
             return False
         with state_lock:
             epochs = dict(job.tail.npc_epoch)
@@ -1738,7 +1747,7 @@ def watch_log(log_dir: str, rec, tr: Transcriber, save: bool, brain=None, store=
 
         def valid():
             return ((stop is None or not stop.is_set()) and job.tail.npc_epoch == epochs
-                    and epochs[job.npc] == job.npc_epoch and all(job.tail.npc_state.values())
+                    and epochs[job.npc] == job.npc_epoch and pair_on(job.tail.npc_state)
                     and turn["speech_epoch"] == speech)
 
         chat = smalltalk.SmallTalk(store)
@@ -1765,7 +1774,7 @@ def watch_log(log_dir: str, rec, tr: Transcriber, save: bool, brain=None, store=
     def request_smalltalk(tail):
         nonlocal chat_inflight
         with state_lock:
-            if chat_inflight or player_busy() or not all(tail.npc_state.values()) or not replies.empty():
+            if chat_inflight or player_busy() or not pair_on(tail.npc_state) or not replies.empty():
                 return
             chat_inflight = True
             speech_epoch, chat_epoch = turn["speech_epoch"], tail.chat_epoch
@@ -2163,7 +2172,7 @@ def watch_log(log_dir: str, rec, tr: Transcriber, save: bool, brain=None, store=
             trail.add("reply", reply.get("line", ""), ms=ai.get("ai_ms") if selected_brain is not None else None)
             reply["act"] = trail.act()
         reaction = (selected_brain is not None and not job.choice and not ai.get("error")
-                    and all(job.tail.npc_state.values()) and smalltalk.addressed(reply["line"], store.for_npc(other)))
+                    and pair_on(job.tail.npc_state) and smalltalk.addressed(reply["line"], store.for_npc(other)))
         if reaction:
             reply["more"] = True
         stale_search = False

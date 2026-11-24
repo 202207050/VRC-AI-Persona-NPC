@@ -133,7 +133,7 @@ LINES_SCHEMA = {
 }
 
 LANGUAGE_REQUEST = re.compile(
-    r"(?:(?:kwonjun|itoar?|권준|이토아)(?:아|야)?[\s,，]+)?(?:이제부터\s*|앞으로\s*|이제\s*)?"
+    r"(?:(?:kwonjun|itoar?|sensei|권준|이토아|센세이?)(?:아|야)?[\s,，]+)?(?:이제부터\s*|앞으로\s*|이제\s*)?"
     r"(?:(?:대답|답변|응답|출력)(?:을|은)?\s*(?P<after>한국어|영어|일본어)로"
     r"(?:\s*(?:해|해\s*줘|해주세요|바꿔|바꿔\s*줘|바꿔주세요))?"
     r"|(?P<before>한국어|영어|일본어)로\s*(?:말해|대답해|답변해|응답해)(?:\s*(?:줘|주세요))?)"
@@ -205,6 +205,7 @@ ALL_OUTFIT_ACCEPTANCE = ("알겠어, 잠깐만.", "Okay, give me a second.", "�
 REFUSAL = {
     "kwonjun": ("그 얘긴 여기까지 할게. 다른 얘기 하자.", "Let's leave that there and talk about something else.", "その話はここまでにしよう。別の話をしよう。"),
     "itoa": ("그건 넘어갈게. 다른 얘기 하자.", "I'll pass on that. Let's talk about something else.", "それはやめておくね。別の話をしよう。"),
+    "sensei": ("음, 그 얘긴 안 할래. 다른 얘기 하자.", "Hmm, I'd rather not talk about that. Let's talk about something else.", "うーん、その話はやめとく。別の話をしよう。"),
 }
 INTERIM_LINES = {
     "search": ("잠깐만, 찾아볼게.", "Give me a moment to look that up.", "ちょっと待って、調べてみるね。"),
@@ -217,6 +218,9 @@ INTERIM_LINES = {
         "itoa": (("잠깐만, 생각 중이야.", "Wait a sec, I'm thinking.", "ちょっと待って、考え中だよ。"),
                  ("음, 조금만 기다려 줄래?", "Hmm, could you wait a moment?", "うーん、少し待ってくれる？"),
                  ("잠깐만. 금방 대답할게.", "Just a moment. I'll answer soon.", "ちょっと待って。すぐ答えるね。")),
+        "sensei": (("음, 잠깐만. 생각 좀 해 볼게.", "Hmm, one moment. Let me think.", "うーん、ちょっと待って。考えてみる。"),
+                   ("조금만 기다려 줘.", "Give me a little time.", "少し待ってね。"),
+                   ("잠깐. 금방 말할게.", "Just a sec. I'll tell you soon.", "ちょっと待って。すぐ話すね。")),
     },
 }
 # An answer slower than this gets one short "잠깐만, 생각 중이야" first (on_interim "wait"). The waits per try stay
@@ -259,6 +263,7 @@ def outfit_request_reply(heard, global_mode, npc, content_level=0):
 OUTFIT_SYNONYMS = {
     "kwonjun": "스웨터·니트·상의·윗옷 → 겉옷, 타이 → 넥타이, 구두 → 신발",
     "itoa": "후드·후디·후드티·상의·윗옷 → 겉옷, 리본·초커·넥타이·타이 → 목리본, 구두 → 신발",
+    "sensei": "가디건·카디건·상의·윗옷 → 겉옷, 안대·수면안대·눈 가리개 → 눈가리개, 손장갑 → 장갑, 구두·슬리퍼 → 신발",
 }
 
 
@@ -290,7 +295,7 @@ SMALLTALK_SCHEMA = {
             "items": {
                 "type": "object",
                 "properties": {
-                    "npc": {"type": "string", "enum": list(persona_store.NPC_IDS)},
+                    "npc": {"type": "string", "enum": list(persona_store.SMALLTALK_PAIR)},
                     "lines": LINES_SCHEMA,
                     "emotion": {"type": "string", "enum": EMOTIONS},
                     "intensity": {"type": "number"},
@@ -1145,7 +1150,7 @@ class Brain:
     def about_me(self, model: str = None) -> str:
         """The NPC's capabilities for the fixed part of the prompt."""
         npc = self.store.npc_name()
-        other_id = "itoa" if self.store.npc == "kwonjun" else "kwonjun"
+        other_id = next(key for key in persona_store.SMALLTALK_PAIR if key != self.store.npc)
         other = self.store.for_npc(other_id).npc_name()
         actions, tv, targets, gestures, emotions = contract.description_lists(ACTIONS)
         search = (f"AI 비서로서 최신 정보, 검색이나 링크 부탁에는 웹 검색을 쓴다(검색 요청당 최대 {SEARCH_MAX_USES}회)."

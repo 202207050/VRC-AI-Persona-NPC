@@ -18,6 +18,7 @@ from persona_store import Store
 TARGETS = {
     "kwonjun": ["겉옷", "넥타이", "양말", "신발"],
     "itoa": ["겉옷", "신발", "목리본"],
+    "sensei": ["겉옷", "신발", "눈가리개", "장갑"],
 }
 
 

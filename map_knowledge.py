@@ -4,11 +4,12 @@ import math
 import re
 from pathlib import Path
 
+from persona_store import NPC_IDS as NPCS  # the roster (npcs_v1.json)
+
 PATH = Path(__file__).with_name("map_knowledge.json")
 MAX_ENTRIES = 30
 MAX_RESULTS = 5
 TARGETS = ("sofa", "tv", "window", "bridge_view")
-NPCS = ("kwonjun", "itoa")
 GENERAL = r"어디\s*(?:로\s*)?(?:가\s*볼|가면|갈\s*까)|둘러\s*보|(?:여기|거실|방)에?\s*(?:뭐|무엇)|방\s*구조|길\s*안내|where (?:can|should) (?:i|we) go|look around|room layout|部屋の構造|見て回"
 MOVEMENT = r"(?:^|[^가-힣])(?:가\s*(?:봐|줘|세요|자|렴)|가|걸어\s*가(?:\s*봐|\s*줘)?|이동해(?:\s*줘)?|다가가)(?:$|[\s,.!?。！？])|\b(?:go|walk|move)\s+(?:over\s+)?to\b|(?:行って|移動して)"
 LOOKUP_RULE = ("[맵 조회] 월드 안 장소나 물건을 설명하거나 찾아갈 때 필요한 위치가 안내에 없으면 "

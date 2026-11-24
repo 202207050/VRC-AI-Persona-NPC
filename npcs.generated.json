@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "about": "NPC 명단 — 한 곳(D188). 서버·웹 페이지·두뇌 내보내기·월드 빌더가 모두 이 파일에서 NPC 목록을 읽는다. 순서는 바꾸지 않는다(0=kwonjun, 1=itoa — 옛 기억·구운 주소 호환). 새 NPC는 맨 뒤에 더한다.",
+  "fields": {
+    "id": "주소·로그·기억에 쓰는 이름(소문자 영문). 바꾸지 않는다.",
+    "name": "화면에 보이는 이름. 글에서 itoa는 항상 ITOAR.",
+    "letter": "월드 상태 주소 /w/<방>/<칸>/<값>의 칸 글자(NPC마다 하나). 공용 칸 t·u·p와 겹치지 않는다.",
+    "default_on": "월드에 처음 들어갔을 때 켜져 있는가.",
+    "host_only": "스위치를 호스트(월드 주인)만 켤 수 있는가.",
+    "off_in_public": "공개 빌드에서 꺼 두는가(비공개 빌드에만 나온다).",
+    "outfit": "말로 켜고 끌 수 있는 옷 이름(actions.json의 outfitByNpc와 같아야 한다)."
+  },
+  "npcs": [
+    {"id": "kwonjun", "name": "kwonjun", "letter": "k", "default_on": true, "host_only": false, "off_in_public": false,
+     "outfit": ["겉옷", "넥타이", "양말", "신발"]},
+    {"id": "itoa", "name": "ITOAR", "letter": "i", "default_on": false, "host_only": true, "off_in_public": true,
+     "outfit": ["겉옷", "신발", "목리본"]},
+    {"id": "sensei", "name": "Sensei", "letter": "s", "default_on": false, "host_only": true, "off_in_public": true,
+     "outfit": ["겉옷", "신발", "눈가리개", "장갑"]}
+  ]
+}

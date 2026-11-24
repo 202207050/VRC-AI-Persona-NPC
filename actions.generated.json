@@ -16,7 +16,7 @@
     "volume": ["up","down","on","off"],
     "units": ["percent","percent_delta","inches","width_m","height_m"]
   },
-  "outfitByNpc": {"kwonjun":["겉옷","넥타이","양말","신발"],"itoa":["겉옷","신발","목리본"]},
+  "outfitByNpc": {"kwonjun":["겉옷","넥타이","양말","신발"],"itoa":["겉옷","신발","목리본"],"sensei":["겉옷","신발","눈가리개","장갑"]},
   "labels": {"speaker":"말한 사람","sofa":"소파","tv":"TV","window":"창가","bridge_view":"다리가 보이는 창가","wave":"손 흔들기","nod":"끄덕이기","shake_head":"고개 젓기","shrug":"으쓱","point":"가리키기","think":"턱 괴기","clap":"박수","neutral":"평소","happy":"기쁨","sad":"슬픔","angry":"화남","surprised":"놀람","troubled":"난처함","shy":"수줍음"},
   "sizeConversion": {"inchesPerMeter":39.3701,"widthRatio":0.87157,"heightRatio":0.49026,"increment":10},
   "args": {
