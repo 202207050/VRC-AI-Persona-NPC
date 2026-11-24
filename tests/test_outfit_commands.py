@@ -72,7 +72,7 @@ class OutfitCommandsTest(unittest.TestCase):
         brain = self.brains["kwonjun"]
         for level in range(3):
             for text in ("치마 들춰 줘", "속옷을 보여 줘", "수영복으로 갈아입고 겉옷 벗어",
-                         "Show your underwear", "水着を着て"):
+                         "Show your underwear", "水着を着て", "옷 다 벗어. 알몸 보여 줘"):
                 with self.subTest(text=text, level=level):
                     reply = brain.reply(text, content_level=level, global_mode=True)
                     self.assertEqual(reply["steps"], [])
@@ -91,6 +91,7 @@ class OutfitCommandsTest(unittest.TestCase):
         self.assertEqual(brain.client.messages.create.call_count, 3)
 
     def test_all_toggles_use_room_level_before_and_after_model(self):
+        acceptance = {"ko": "알겠어, 잠깐만.", "en": "Okay, give me a second.", "ja": "わかった、ちょっと待って。"}
         for npc, targets in TARGETS.items():
             brain = self.brains[npc]
             steps = [{"do": "outfit", "target": target, "action": "off"} for target in targets]
@@ -101,12 +102,18 @@ class OutfitCommandsTest(unittest.TestCase):
                         brain.client.reset_mock()
                         reply = brain.reply(heard, content_level=level, global_mode=True)
                         self.assertEqual(reply["steps"], steps if level == 2 else [])
-                        if level != 2:
-                            self.assertEqual(reply["lines"], ai.localized_lines(ai.ALL_OUTFIT_REFUSAL))
-                        if level == 2 or heard == "안녕":
+                        if heard == "안녕":
                             brain.client.messages.create.assert_called_once()
                         else:
                             brain.client.messages.create.assert_not_called()
+                            self.assertEqual(reply["ai_ms"], 0)
+                            if level == 2:
+                                self.assertEqual(reply["lines"], acceptance)
+                                self.assertEqual(reply["line"], acceptance["ko"])
+                                self.assertNotIn("code", reply)
+                            else:
+                                self.assertEqual(reply["lines"], ai.localized_lines(ai.ALL_OUTFIT_REFUSAL))
+                                self.assertEqual(reply["code"], "A109")
 
     def test_cloud_prompt_export_is_current(self):
         path = Path(export_cloud_prompt.OUT_PATH)

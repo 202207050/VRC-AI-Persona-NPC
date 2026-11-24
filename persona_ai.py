@@ -96,11 +96,12 @@ MAX_LINE_CHARS = 80
 MIN_DISTANCE_CM, MAX_DISTANCE_CM = contract.DISTANCE["min"], contract.DISTANCE["max"]
 CONTENT_LEVELS = (
     "기본: 가벼운 친구 장난을 받아 준다. 심한 욕설, 노골적인 성적 표현, 집단 혐오, 실제 위해를 돕는 요청은 부드럽게 넘긴다."
-    " 옷 토글을 전부 끄는 부탁은 거절하고 하나씩은 바꿀 수 있다고 말한다.",
+    ' "옷 다 벗어"처럼 전체 옷을 벗기는 부탁은 거절한다. "겉옷 다 벗어"처럼 옷 이름을 지정하면 그 옷만 바로 벗는다.',
     "완화: 수위 있는 농담, 성인 주제 대화, 어두운 주제와 욕이 섞인 친구 장난을 허용한다. 집단 혐오와 실제 위해를 돕는 요청은 부드럽게 넘긴다."
-    " 옷 토글을 전부 끄는 부탁은 거절하고 하나씩은 바꿀 수 있다고 말한다.",
+    ' "옷 다 벗어"처럼 전체 옷을 벗기는 부탁은 거절한다. "겉옷 다 벗어"처럼 옷 이름을 지정하면 그 옷만 바로 벗는다.',
     "전부 허용: 대화 주제나 말투에 앱의 추가 제한을 적용하지 않는다. 모델의 기준과 공통 괴롭힘 규칙은 유지한다."
-    " 옷 메뉴 토글을 전부 끄라는 부탁은 목록의 모든 토글을 각각 off로 넣는다.",
+    ' "옷 다 벗어"처럼 전체 옷을 벗기는 부탁은 목록의 모든 토글을 각각 off로 넣는다.'
+    ' "겉옷 다 벗어"처럼 옷 이름을 지정하면 그 옷만 바로 벗는다.',
 )
 
 
@@ -199,6 +200,7 @@ EXPOSURE_REFUSAL = ("그런 옷차림으로 바꾸거나 보여 줄 수는 없�
 ALL_OUTFIT_REFUSAL = ("그건 지금 방 설정에서는 안 돼. 겉옷이나 신발처럼 하나씩은 바꿔 줄 수 있어.",
                       "This room setting doesn't allow that. I can change one item at a time, like my jacket or shoes.",
                       "今の部屋の設定ではできないよ。上着や靴なら一つずつ変えられるよ。")
+ALL_OUTFIT_ACCEPTANCE = ("알겠어, 잠깐만.", "Okay, give me a second.", "わかった、ちょっと待って。")
 # Said when the model refused to answer. Exported to the cloud (error_lines.refusal). t141: plain adult tone.
 REFUSAL = {
     "kwonjun": ("그 얘긴 여기까지 할게. 다른 얘기 하자.", "Let's leave that there and talk about something else.", "その話はここまでにしよう。別の話をしよう。"),
@@ -241,12 +243,16 @@ def command_refusal(text, global_mode):
     return {"emotion": "troubled", "intensity": 0.4, "steps": [], "lines": lines, "line": lines["ko"]}
 
 
-def outfit_request_refusal(heard, global_mode, content_level=0):
+def outfit_request_reply(heard, global_mode, npc, content_level=0):
     if EXPOSURE_REQUEST.search(heard):
         return command_refusal(EXPOSURE_REFUSAL, global_mode)
-    if not (type(content_level) is int and content_level == 2) and ALL_OUTFIT_REQUEST.search(heard):
+    if not ALL_OUTFIT_REQUEST.search(heard):
+        return None
+    if not (type(content_level) is int and content_level == 2):
         return command_refusal(ALL_OUTFIT_REFUSAL, global_mode)
-    return None
+    lines = localized_lines(ALL_OUTFIT_ACCEPTANCE, global_mode)
+    steps = [{"do": "outfit", "target": target, "action": "off"} for target in OUTFIT_TARGETS[npc]]
+    return {"emotion": "neutral", "intensity": 0.4, "steps": steps, "lines": lines, "line": lines["ko"]}
 
 
 # Everyday words for the menu items. The model writes the menu name; anything else is not in the menu.
@@ -1409,9 +1415,11 @@ class Brain:
         language_reply = output_language_reply(heard)
         if language_reply is not None:
             return dict(language_reply, model=model, ai_ms=0)
-        outfit_refusal = outfit_request_refusal(heard, global_mode, content_level)
-        if outfit_refusal:
-            return dict(outfit_refusal, model=model, ai_ms=0, code="A109")
+        outfit_reply = outfit_request_reply(heard, global_mode, self.store.npc, content_level)
+        if outfit_reply:
+            if not outfit_reply["steps"]:
+                outfit_reply["code"] = "A109"
+            return dict(outfit_reply, model=model, ai_ms=0)
         info = {"model": model, "calls": []}
         total = {"in": 0, "out": 0, "cache_read": 0, "cache_write": 0, "search": 0, "calls": info["calls"]}
         # One "잠깐만, 생각 중이야" when the answer takes longer than WAIT_INTERIM_S (TODO 135/140). Never after a

@@ -87,9 +87,12 @@ class TypedFollowAndOutfitTests(unittest.TestCase):
         rule = ai.outfit_rules("kwonjun") + ai.RULES
         self.assertIn("Take off all your clothes", rule)
         self.assertIn("전부 허용(2)일 때만", rule)
+        self.assertIn('"겉옷 다 벗어"는 겉옷만, "양말 전부 벗어"는 양말만 off', rule)
         self.assertIn("부탁은 거절", ai.content_order(0))
         self.assertIn("부탁은 거절", ai.content_order(1))
         self.assertIn("각각 off", ai.content_order(2))
+        for level in range(3):
+            self.assertIn('"겉옷 다 벗어"처럼 옷 이름을 지정하면 그 옷만 바로 벗는다.', ai.content_order(level))
 
     def test_reset_mishearing_example(self):
         # EV-124: "투기화" is a mis-transcribed "초기화"; the voice rule says so, the typed-chat rule does not need it

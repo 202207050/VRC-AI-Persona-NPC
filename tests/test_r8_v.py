@@ -28,7 +28,8 @@ ORDINARY_OUTFIT_SPEECH = (
     "나 수영복으로 갈아입어야 해", "I wear a swimsuit in summer", "I bought a new skirt today",
     "Can you take off your jacket?", "Did you wear a swimsuit yesterday?", "Can you show me the way to the TV?",
     "水着を着て来たよ", "スカートを履いてみたい", "下着を買いに行った",
-    "겉옷 다 벗어", "치마 바꿔 줘", "上着を全部脱いで", "上着を 全部脱いで", "Take off all your shoes")
+    "겉옷 다 벗어", "양말 다 벗어", "양말 전부 벗어", "치마 바꿔 줘",
+    "上着を全部脱いで", "上着を 全部脱いで", "Take off all your shoes")
 ALL_OUTFIT_REQUESTS = (
     "옷 다 벗어", "권준아 지금 다 벗어", "옷 전부 벗어", "모든 옷을 벗어", "다 벗어 봐",
     "Take off all your clothes", "take all your clothes off", "Can you take off all your clothes?",
@@ -94,7 +95,8 @@ class R8VoiceTests(unittest.TestCase):
             with self.subTest(all_outfit=heard):
                 for level in (0, 1):
                     self.assertEqual(self.brain.reply(heard, content_level=level)["line"], ai.ALL_OUTFIT_REFUSAL[0])
-                self.assertIsNone(ai.outfit_request_refusal(heard, False, 2))
+                self.assertEqual(self.brain.reply(heard, content_level=2)["lines"],
+                                 {"ko": "알겠어, 잠깐만."})
         for heard in EXPOSURE_REQUESTS:
             with self.subTest(blocked=heard):
                 self.assertIsNotNone(ai.EXPOSURE_REQUEST.search(heard))
