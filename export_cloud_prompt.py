@@ -119,6 +119,8 @@ def build(npc_id: str = "kwonjun") -> dict:
             "actions": list(persona_ai.OUTFIT_ACTIONS),
             "exposure_refusal": persona_ai.localized_lines(persona_ai.EXPOSURE_REFUSAL),
             "exposure_request_pattern": persona_ai.EXPOSURE_REQUEST.pattern,
+            "all_refusal": persona_ai.localized_lines(persona_ai.ALL_OUTFIT_REFUSAL),
+            "all_request_pattern": persona_ai.ALL_OUTFIT_REQUEST.pattern,
         },
         "gestures": persona_ai.GESTURES,
         "max_steps": persona_ai.MAX_STEPS,

@@ -79,16 +79,34 @@ class OutfitCommandsTest(unittest.TestCase):
                     self.assertEqual(reply["lines"], ai.localized_lines(ai.EXPOSURE_REFUSAL))
         brain.client.messages.create.assert_not_called()
 
-    def test_loosen_tie_hat_and_take_all_off_go_to_the_model(self):
+    def test_loosen_tie_hat_and_partial_requests_go_to_the_model(self):
         # t128 A7·A8: no fixed refusal; the model answers with the nearest toggle or a choice.
         brain = self.brains["kwonjun"]
         self.set_model_steps(brain, [{"do": "outfit", "target": "겉옷", "action": "off"}])
-        for text in ("넥타이 느슨하게 해 줘", "모자 벗어", "겉옷 다 벗어", "옷 다 벗어", "권준아 지금 다 벗어"):
+        for text in ("넥타이 느슨하게 해 줘", "모자 벗어", "겉옷 다 벗어"):
             with self.subTest(text=text):
                 reply = brain.reply(text)
                 self.assertEqual(reply["line"], "해 볼게.")
                 self.assertEqual(reply["steps"], [{"do": "outfit", "target": "겉옷", "action": "off"}])
-        self.assertEqual(brain.client.messages.create.call_count, 5)
+        self.assertEqual(brain.client.messages.create.call_count, 3)
+
+    def test_all_toggles_use_room_level_before_and_after_model(self):
+        for npc, targets in TARGETS.items():
+            brain = self.brains[npc]
+            steps = [{"do": "outfit", "target": target, "action": "off"} for target in targets]
+            self.set_model_steps(brain, steps)
+            for level in (None, 0, 1, 2):
+                for heard in ("옷 다 벗어", "Take off all your clothes", "服を全部脱いで", "안녕"):
+                    with self.subTest(npc=npc, heard=heard, level=level):
+                        brain.client.reset_mock()
+                        reply = brain.reply(heard, content_level=level, global_mode=True)
+                        self.assertEqual(reply["steps"], steps if level == 2 else [])
+                        if level != 2:
+                            self.assertEqual(reply["lines"], ai.localized_lines(ai.ALL_OUTFIT_REFUSAL))
+                        if level == 2 or heard == "안녕":
+                            brain.client.messages.create.assert_called_once()
+                        else:
+                            brain.client.messages.create.assert_not_called()
 
     def test_cloud_prompt_export_is_current(self):
         path = Path(export_cloud_prompt.OUT_PATH)

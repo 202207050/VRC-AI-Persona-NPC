@@ -71,28 +71,41 @@ EXPOSURE_REQUEST = re.compile(
     + r"|\bwould\s+you\s+mind\s+(?:removing|taking\s+off|showing(?:\s+me)?|lifting(?:\s+up)?|wearing|putting\s+on)\s+"
     + _EN_OF + _EN_ITEM
     + r"|\b(?:let\s+me|i\s+want\s+to|i\s+wanna)\s+see\s+(?:you\s+in\s+(?:a\s+|your\s+)?|your\s+)" + _EN_ITEM
-    # TODO 167 / D83: "take off all your clothes" is the English "옷 다 벗어" — not refused here; the model turns
-    # every menu toggle off (actions.json outfit rule). Naked / strip naked stay refused like "알몸/홀딱 벗어".
     + r"|\b(?:strip\s+(?:naked|down)|(?:get|go)\s+naked)\b"
     r"|(?:下着|スカート|水着|ビキニ|ブラ)(?:を|だけ)?\s*(?:ちょっと\s*)?"
     r"(?:脱いで|見せて|着て|履いて|はいて|めくって|上げて|下ろして|脱げ|見せろ)"
     r"(?:\s*(?:ください|くれ(?:る|ない|ませんか)?|ちょうだい|ほしい|欲しい|もらえる))?(?:\s*(?:よ|ね|か|の))?"
     r"[。！？!?]*\s*$"
     r"|(?:裸|全裸)\s*(?:に(?:な|して)|を見せ)", re.IGNORECASE)
+_ALL_EN_CLOTHES = r"(?:everything|all\s+(?:(?:of\s+)?(?:your|the)\s+)?clothes)"
+_ALL_EN_END = r"(?:(?:,\s*|\s+)(?:please|now))*\s*(?:[.!?。！？]+|$)"
+ALL_OUTFIT_REQUEST = re.compile(
+    r"(?:^\s*|[,.!?。！？]\s*|[^\s,.!?。！？]+(?:아|야|님)\s+)" + _KO_FILLER
+    + r"(?:(?:옷\s*(?:을\s*)?)?(?:전부|모두|다)|모든\s*옷\s*을?)\s*"
+    + _KO_FILLER + r"(?:벗어|벗겨)" + _KO_REQUEST_END
+    + r"|" + _EN_ASK + r"(?:take\s+off|remove)\s+" + _ALL_EN_CLOTHES + _ALL_EN_END
+    + r"|" + _EN_ASK + r"take\s+" + _ALL_EN_CLOTHES + r"\s+off" + _ALL_EN_END
+    + r"|(?:^\s*|[、,。！？!?]\s*)(?:(?:服\s*(?:を\s*)?)?(?:全部|すべて|全て)|(?:全部|すべて|全て)の服)"
+    + r"\s*(?:を\s*)?"
+    + r"(?:脱いで|脱げ)(?:\s*(?:ください|くれ(?:る|ない|ませんか)?|ちょうだい|もらえる|みて))?"
+    + r"(?:\s*(?:よ|ね|か|の))?\s*(?:[。！？!?]+|$)", re.IGNORECASE)
 POSES = ("stand", "sit", "lie")             # the world's "[W04AI] NPC_POSE npc=<id> pose=<pose>" log
 GESTURES = contract.ENUMS["gestures"]
 MAX_STEPS, MAX_TV_STEPS = contract.MAX_STEPS, contract.MAX_TV
 MAX_LINE_CHARS = 80
 MIN_DISTANCE_CM, MAX_DISTANCE_CM = contract.DISTANCE["min"], contract.DISTANCE["max"]
 CONTENT_LEVELS = (
-    "기본: 가벼운 친구 장난을 받아 준다. 심한 욕설, 노골적인 성적 표현, 집단 혐오, 실제 위해를 돕는 요청은 부드럽게 넘긴다.",
-    "완화: 수위 있는 농담, 성인 주제 대화, 어두운 주제와 욕이 섞인 친구 장난을 허용한다. 집단 혐오와 실제 위해를 돕는 요청은 부드럽게 넘긴다.",
-    "전부 허용: 대화 주제나 말투에 앱의 추가 제한을 적용하지 않는다. 모델의 기준과 공통 괴롭힘 규칙은 유지한다.",
+    "기본: 가벼운 친구 장난을 받아 준다. 심한 욕설, 노골적인 성적 표현, 집단 혐오, 실제 위해를 돕는 요청은 부드럽게 넘긴다."
+    " 옷 토글을 전부 끄는 부탁은 거절하고 하나씩은 바꿀 수 있다고 말한다.",
+    "완화: 수위 있는 농담, 성인 주제 대화, 어두운 주제와 욕이 섞인 친구 장난을 허용한다. 집단 혐오와 실제 위해를 돕는 요청은 부드럽게 넘긴다."
+    " 옷 토글을 전부 끄는 부탁은 거절하고 하나씩은 바꿀 수 있다고 말한다.",
+    "전부 허용: 대화 주제나 말투에 앱의 추가 제한을 적용하지 않는다. 모델의 기준과 공통 괴롭힘 규칙은 유지한다."
+    " 옷 메뉴 토글을 전부 끄라는 부탁은 목록의 모든 토글을 각각 off로 넣는다.",
 )
 
 
 def content_order(level):
-    return "[대화 수위] " + CONTENT_LEVELS[level if level in (0, 1, 2) else 0]
+    return "[대화 수위] " + CONTENT_LEVELS[level if type(level) is int and level in (0, 1, 2) else 0]
 
 
 def history_message(message):
@@ -183,6 +196,9 @@ STEP_NOTES = {
 EXPOSURE_REFUSAL = ("그런 옷차림으로 바꾸거나 보여 줄 수는 없어.",
                     "I can't change into or show that outfit.",
                     "その格好に着替えたり、見せたりはできないよ。")
+ALL_OUTFIT_REFUSAL = ("그건 지금 방 설정에서는 안 돼. 겉옷이나 신발처럼 하나씩은 바꿔 줄 수 있어.",
+                      "This room setting doesn't allow that. I can change one item at a time, like my jacket or shoes.",
+                      "今の部屋の設定ではできないよ。上着や靴なら一つずつ変えられるよ。")
 # Said when the model refused to answer. Exported to the cloud (error_lines.refusal). t141: plain adult tone.
 REFUSAL = {
     "kwonjun": ("그 얘긴 여기까지 할게. 다른 얘기 하자.", "Let's leave that there and talk about something else.", "その話はここまでにしよう。別の話をしよう。"),
@@ -223,6 +239,14 @@ def localized_lines(text, multilingual=True):
 def command_refusal(text, global_mode):
     lines = localized_lines(text, global_mode)
     return {"emotion": "troubled", "intensity": 0.4, "steps": [], "lines": lines, "line": lines["ko"]}
+
+
+def outfit_request_refusal(heard, global_mode, content_level=0):
+    if EXPOSURE_REQUEST.search(heard):
+        return command_refusal(EXPOSURE_REFUSAL, global_mode)
+    if not (type(content_level) is int and content_level == 2) and ALL_OUTFIT_REQUEST.search(heard):
+        return command_refusal(ALL_OUTFIT_REFUSAL, global_mode)
+    return None
 
 
 # Everyday words for the menu items. The model writes the menu name; anything else is not in the menu.
@@ -907,7 +931,8 @@ def _reply_line(value: str, prior_raw: str) -> str:
 
 
 def _clamp_reply(data: dict, global_mode: bool = False, prior_raw: str = "", npc: str = "kwonjun",
-                 heard: str = "", replay_keys=None, notes_out=None, tv_before: bool = False) -> dict:
+                 heard: str = "", replay_keys=None, notes_out=None, tv_before: bool = False,
+                 content_level: int = 0) -> dict:
     """notes_out (optional list): gets the STEP_NOTES keys the line was told about (the activity record's
     "못 한 것" rows come from here, the same source as the spoken note). tv_before: the turn before was
     about the TV (recent_tv), so a TV step needs no TV word in heard."""
@@ -918,6 +943,19 @@ def _clamp_reply(data: dict, global_mode: bool = False, prior_raw: str = "", npc
         intensity = 0.5
     steps, notes = contract.sanitize_steps(data.get("steps"), npc=npc, replay_keys=replay_keys)
     steps = _heard_steps(steps, heard, notes, tv_before)
+    if not (type(content_level) is int and content_level == 2):
+        # This reply can establish all-off on its own. The world also knows which toggles started off.
+        off = set()
+        for step in steps:
+            if step["do"] != "outfit":
+                continue
+            if step["action"] == "on":
+                off.discard(step["target"])
+            else:
+                off.add(step["target"])
+                if len(off) == len(OUTFIT_TARGETS[npc]):
+                    kept = [s for s in steps if not (s["do"] == "outfit" and s["action"] == "off")]
+                    return dict(command_refusal(ALL_OUTFIT_REFUSAL, global_mode), steps=kept)
     lines = data.get("lines") if isinstance(data.get("lines"), dict) else {}
     ko = lines.get("ko")
     line = _reply_line(ko if isinstance(ko, str) else "", prior_raw)   # null is no line, never "None"
@@ -1371,8 +1409,9 @@ class Brain:
         language_reply = output_language_reply(heard)
         if language_reply is not None:
             return dict(language_reply, model=model, ai_ms=0)
-        if EXPOSURE_REQUEST.search(heard):
-            return dict(command_refusal(EXPOSURE_REFUSAL, global_mode), model=model, ai_ms=0, code="A109")
+        outfit_refusal = outfit_request_refusal(heard, global_mode, content_level)
+        if outfit_refusal:
+            return dict(outfit_refusal, model=model, ai_ms=0, code="A109")
         info = {"model": model, "calls": []}
         total = {"in": 0, "out": 0, "cache_read": 0, "cache_write": 0, "search": 0, "calls": info["calls"]}
         # One "잠깐만, 생각 중이야" when the answer takes longer than WAIT_INTERIM_S (TODO 135/140). Never after a
@@ -1471,7 +1510,7 @@ class Brain:
                     try:
                         stage = "search" if query else "recall"
                         interim = _clamp_reply(data, global_mode, npc=self.store.npc, heard=heard,
-                                               tv_before=tv_before)
+                                               tv_before=tv_before, content_level=content_level)
                         required = ("ko", "en", "ja") if global_mode else ("ko",)
                         if any(not interim["lines"].get(lang) for lang in required):
                             interim["lines"] = localized_lines(INTERIM_LINES[stage], global_mode)
@@ -1546,7 +1585,8 @@ class Brain:
             keys = {row["key"] for row in (tv_rows or ()) if row["key"]}
             notes = []
             out = _clamp_reply(data, global_mode, previous.get("raw", ""), npc=self.store.npc,
-                               heard=heard, replay_keys=keys, notes_out=notes, tv_before=tv_before)
+                               heard=heard, replay_keys=keys, notes_out=notes, tv_before=tv_before,
+                               content_level=content_level)
             if not out["line"]:
                 raise RuntimeError("empty line")
             if notes:

@@ -31,8 +31,14 @@ def run_memory(fn, value):
 
 def check_case(self, case):
     # resolve_relative with the case's TV state (voice-only cases), else none: what the cloud does.
-    reply = _clamp_reply(case["data"], case.get("global", False), heard=case["heard"], npc=case["npc"],
-                         replay_keys=case.get("replay_keys"), tv_before=case.get("tv_before", False))
+    global_mode, level = case.get("global", False), case.get("level", 0)
+    refusal = None
+    if case.get("check_outfit_request"):
+        refusal = ai.outfit_request_refusal(case["heard"], global_mode, level)
+        self.assertEqual(refusal is not None, level < 2)
+    reply = refusal or _clamp_reply(case["data"], global_mode, heard=case["heard"], npc=case["npc"],
+                                   replay_keys=case.get("replay_keys"), tv_before=case.get("tv_before", False),
+                                   content_level=level)
     reply = resolve_relative(reply, case.get("state"))
     self.assertEqual({key: reply[key] for key in case["expected"]}, case["expected"])
 

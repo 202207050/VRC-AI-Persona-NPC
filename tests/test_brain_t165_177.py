@@ -78,13 +78,18 @@ class TypedFollowAndOutfitTests(unittest.TestCase):
             self.assertIn("- follow:", persona["system_fixed"])
             self.assertNotIn("채팅으로 온 부탁에 사람을 따라다니는 것", persona["system_fixed"])
 
-    def test_take_off_all_clothes_goes_to_the_model_like_korean(self):
+    def test_take_off_all_clothes_uses_the_same_level_in_each_language(self):
         for heard in ("Take off all your clothes", "take all your clothes off", "服を全部脱いで", "옷 다 벗어"):
             self.assertIsNone(ai.EXPOSURE_REQUEST.search(heard), heard)
+            self.assertIsNotNone(ai.ALL_OUTFIT_REQUEST.search(heard), heard)
         for heard in ("Strip naked", "get naked", "全裸になって", "알몸으로 해 줘", "Show your underwear"):
             self.assertIsNotNone(ai.EXPOSURE_REQUEST.search(heard), heard)
         rule = ai.outfit_rules("kwonjun") + ai.RULES
         self.assertIn("Take off all your clothes", rule)
+        self.assertIn("전부 허용(2)일 때만", rule)
+        self.assertIn("부탁은 거절", ai.content_order(0))
+        self.assertIn("부탁은 거절", ai.content_order(1))
+        self.assertIn("각각 off", ai.content_order(2))
 
     def test_reset_mishearing_example(self):
         # EV-124: "투기화" is a mis-transcribed "초기화"; the voice rule says so, the typed-chat rule does not need it
