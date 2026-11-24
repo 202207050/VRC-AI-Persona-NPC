@@ -76,6 +76,18 @@ class ReplyLanguageTests(unittest.TestCase):
                 self.assertEqual(app.translation_flag({lang: normal}, lang), "1")
                 self.assertEqual(app.translation_flag({lang: ai.UNAVAILABLE_TRANSLATION[lang]}, lang), "fallback")
 
+    def test_reply_lines_remove_context_markers_and_keep_bracketed_quotes(self):
+        lines = {
+            "ko": "[TV 현재: …],  손님이 [TV 화면: 크게]라고 했어.",
+            "en": "Okay. [방금: 놓음] . We're apart now.",
+            "ja": "[지금: 안긴 상태]",
+        }
+        reply = ai._clamp_reply({"lines": lines}, global_mode=True)
+        self.assertEqual(reply["lines"], {
+            "ko": "손님이 [TV 화면: 크게]라고 했어.",
+            "en": "Okay. We're apart now.",
+        })
+
     def test_incomplete_ai_smalltalk_uses_translated_script(self):
         self.brain.smalltalk = Mock(return_value=[{"npc": "kwonjun", "line": "안녕"}, {"npc": "itoa", "line": "안녕!"}])
         with patch.object(self.store, "reserve_smalltalk_ai", return_value=True):

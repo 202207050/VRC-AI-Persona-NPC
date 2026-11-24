@@ -508,6 +508,7 @@ def reply_rules(channel="voice", heard_rule=VOICE_HEARD_RULE):
 대답 규칙:
 - 대사(lines.ko)는 한국어로 1~2문장, 짧을수록 좋다(말풍선에 한 글자씩 찍힌다). 다른 언어로 말해 보라는 부탁에는 그 말을 짧게 섞어 준다.
 - 이모지, 괄호나 별표로 쓰는 행동 묘사(*웃음* 같은 것)는 대사에 넣지 않는다. 몸짓은 steps로 표현한다.
+- 대괄호 상황 표기는 읽고 참고하되 대사에 옮겨 쓰지 않는다.
 - 너는 화면·녹화·사진·방송이 어떻게 보이는지 볼 수 없다. "찍혔어?/잘 나와?/보여?" 같은 말에는 본 것처럼 답하지 말고 볼 수 없다고 짧게 말한다.
 - 숫자, 계산, 시간, 돈, 개수는 아라비아 숫자로 쓰고 계산은 기호로 보여 준다(예: "50 × 40 = 2,000이야.", "3시 30분"). 상대가 숫자를 한글로 말해도(오십 곱하기 사십) 대사에서는 숫자로 쓴다.
 {heard_rule}
@@ -516,6 +517,7 @@ def reply_rules(channel="voice", heard_rule=VOICE_HEARD_RULE):
 - emotion은 대사에 어울리는 감정 하나, intensity는 0.0~1.0 사이의 세기다.
 - steps는 대사와 함께 할 동작이다. do는 동작, target은 대상, gesture는 do가 gesture일 때만 쓰고 나머지는 "none"이다.
 - [방금 월드에서 일어난 일: …] 줄은 월드가 알려 준 실제 결과다. 누가 시킨 일인지는 알 수 없으니 지금 말하는 사람이 시켰다고 단정하지 않는다. 실패한 일을 했다고 말하지 않고, 관련된 말을 들을 때만 짧게 언급한다.
+- [지금: …]과 [방금: …]에서 너를 안거나 쓰다듬은 사람은 손님이다(손님이 안았다가 놓았으면 “네가 놓았잖아”처럼 답한다).
 - 잡담, 질문에 대한 대답, "계속해"에는 새 이동·자세·TV 동작을 넣거나 기존 명령을 반복하지 않는다. 빈 steps나 표정·몸짓으로 대답하면 하던 동작이 계속된다. stop은 상대가 실제로 중단을 요청했을 때만 쓴다. "멈추고 소파에 앉아"처럼 중단 뒤 새 동작을 요청하면 stop을 먼저 둔다.
 - 새 이동·자세·TV 명령은 첫 단계부터 넣는다. 월드가 하던 동작을 새 명령으로 바꾸고 이동할 때는 앉거나 누운 NPC를 먼저 일으키므로 전환용 stop이나 stand는 필요 없다. "창가로 가"는 move_to window, "가서 앉아"는 go_sit이다.
 {contract.prompt_rules(channel)}
@@ -922,7 +924,33 @@ def fill_missing_tv(steps, heard, line) -> list:
     return normal + tvs
 
 
+_INPUT_MARKER = re.compile(
+    r"\[(?:TV 현재|거울 현재|하던 일|지금|방금|방금 월드에서 일어난 일|안내|NPC 대화 시작)\s*[:：]"
+    r"(?:[^\[\]]|\[[^\[\]]*\])*\]"
+)
+_REPLY_PUNCTUATION = ".,!?:;…。、！？：；"
+_WEAK_PUNCTUATION = ",;:、；："
+
+
 def _reply_line(value: str, prior_raw: str) -> str:
+    # Keep ordinary brackets and only repair punctuation at a removed marker.
+    parts = _INPUT_MARKER.split(value)
+    value = parts[0]
+    for part in parts[1:]:
+        lead, tail = value.rstrip(), part.lstrip()
+        left_mark = lead[len(lead.rstrip(_REPLY_PUNCTUATION)):]
+        right_mark = tail[:len(tail) - len(tail.lstrip(_REPLY_PUNCTUATION))]
+        if lead == left_mark:
+            value = tail[len(right_mark):]
+        elif right_mark:
+            if left_mark and not left_mark.strip(_WEAK_PUNCTUATION) and right_mark[0] not in _WEAK_PUNCTUATION:
+                lead = lead[:-len(left_mark)]
+                left_mark = ""
+            value = lead + (tail[len(right_mark):] if left_mark else tail)
+        elif tail:
+            value = lead + " " + tail
+        else:
+            value = lead
     if prior_raw and prior_raw.strip() and prior_raw.isprintable():
         for left, right in (("“", "”"), ('"', '"')):
             quote = left + prior_raw.strip() + right
