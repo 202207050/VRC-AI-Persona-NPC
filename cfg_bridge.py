@@ -84,7 +84,8 @@ def memory_view(st) -> dict:
     changed_at = st.memory_changed_at or max([p["updated"] for p in st.players.values()]
                                             + [n["at"] for n in st.notes] + [""])
     view = {"v": 1, "persona": persona_summary(st.persona_text()), "people": people, "notes": notes,
-            "changed_at": changed_at, "changes": st.memory_changes}
+            "changed_at": changed_at, "changes": st.memory_changes,
+            "changed_kind": st.memory_changed_kind, "changed_name": st.memory_changed_name}
     view["digest"] = digest(view)
     return view
 
@@ -93,9 +94,11 @@ def digest(view: dict) -> str:
     """One string per NPC for the world's Global sync (contract memory_v1.json "digest"): tab-separated
     lines, nothing but names, one-line impressions, joined profiles and memos; at most 3000 UTF-8 bytes
     (the oldest memos, then the last players, then persona lines give way)."""
-    head = [DIGEST_HEAD, f"T\t{_cut(view.get('changed_at'), 20)}\t{int(view.get('changes') or 0)}"]
+    name_chars = persona_store.MAX_NAME_CHARS
+    head = [DIGEST_HEAD, f"T\t{_cut(view.get('changed_at'), 20)}\t{int(view.get('changes') or 0)}"
+                         f"\t{_cut(view.get('changed_kind'), 20)}\t{_cut(view.get('changed_name'), name_chars)}"]
     persona = [f"P\t{_cut(line)}" for line in view.get("persona", ())]
-    people = [f"U\t{_cut(p['name'], persona_store.MAX_NAME_CHARS)}\t{_cut(p['note'])}\t{_cut(' · '.join(p['profile']))}"
+    people = [f"U\t{_cut(p['name'], name_chars)}\t{_cut(p['note'])}\t{_cut(' · '.join(p['profile']))}\t{int(p.get('talks') or 0)}"
               for p in view.get("people", ())]
     notes = [f"N\t{_cut(n['text'], persona_store.MAX_NOTE_CHARS)}" for n in view.get("notes", ())]
     while True:

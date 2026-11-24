@@ -262,6 +262,8 @@ class Store:
         self._memory_last = {}                # player -> time.monotonic() of the last memory call start
         self.memory_changes = 0               # memory calls that changed something since the app started
         self.memory_changed_at = ""           # _stamp() of the last such change (in memory only)
+        self.memory_changed_kind = ""         # ... what it changed: impression | profile | note
+        self.memory_changed_name = ""         # ... and whose (empty for a memo)
         # name -> {"note", "locked", "updated", "talks", "profile", "before"?, "talked"?, "touch_recorded"?}
         self.players = {}
         for name, p in (self._load("impressions.json", {}).get("players") or {}).items():
@@ -947,6 +949,9 @@ class Store:
             self._save(COMPACT_FILE, data)
             self.memory_changes += 1
             self.memory_changed_at = done["at"]
+            # the digest's "T" line names one change: impression first, then profile, then a memo (no person)
+            kind = "impression" if done["impression"] else "profile" if done["profile"] else "note"
+            self.memory_changed_kind, self.memory_changed_name = kind, name if kind != "note" else ""
             return done
 
     @staticmethod

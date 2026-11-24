@@ -58,6 +58,15 @@ class ReplyTests(unittest.TestCase):
         self.clock.return_value += 3.01
         self.assertEqual(self.poll()["state"], "thinking")
 
+    def test_thinking_of_a_chat_turn_carries_req_and_by(self):
+        # t21: a typed-chat turn's status says which request and whose bubble; a voice turn's does not
+        self.queue.status("thinking", self.tail, "kwonjun", 0, "Visitor", {"req": 42, "by": "Visitor", "text": "안녕"})
+        self.queue.status("thinking", self.tail, "itoa", 0, "tester")
+        self.clock.return_value += 3.01
+        bodies = [self.poll(), self.poll()]
+        self.assertIn({"state": "thinking", "speaker": "Visitor", "req": 42, "by": "Visitor"}, bodies)
+        self.assertIn({"state": "thinking", "speaker": "tester"}, bodies)
+
     def test_poll_clock_and_clamped_median_of_last_twenty_ai_times(self):
         self.assertEqual(self.queue.typical_ai_s, 1.8)
         self.queue.poll_served()

@@ -1140,13 +1140,16 @@ class ReplyQueue(queue.Queue):
         with self.not_empty:
             self.last_served = time.monotonic()
 
-    def status(self, state, tail, npc, epoch, speaker):
+    def status(self, state, tail, npc, epoch, speaker, chat=None):
         if tail is None:
             return
+        body = {"state": state, "speaker": speaker}
+        if chat:            # a text-chat turn: like TimedReply, say which request and whose bubble
+            body.update(req=chat["req"], by=chat["by"])
         with self.not_empty:
             key = tail, npc, state
             self.statuses.pop(key, None)
-            self.statuses[key] = epoch, time.monotonic(), {"state": state, "speaker": speaker}
+            self.statuses[key] = epoch, time.monotonic(), body
             self.not_empty.notify_all()
 
     def clear_status(self, tail, npc, state=None, epoch=None):
@@ -2033,7 +2036,7 @@ def watch_log(log_dir: str, rec, tr: Transcriber, save: bool, brain=None, store=
             selected_brain = None
         elif text and selected_brain is not None:
             if search_valid() and not job.choice:
-                replies.status("thinking", job.tail, npc, job.npc_epoch, speaker)
+                replies.status("thinking", job.tail, npc, job.npc_epoch, speaker, job.chat)
 
             def interim(r):
                 # web search turn: show "잠깐만, 찾아볼게!" now; "more" makes the world poll again for the answer
@@ -2043,7 +2046,7 @@ def watch_log(log_dir: str, rec, tr: Transcriber, save: bool, brain=None, store=
                     # "생각 중" status back (the world shows one for 10 s). ReplyQueue still holds it until
                     # 3 s have passed, so a quick retry answer is never kept waiting behind it.
                     if search_valid() and not job.choice:
-                        replies.status("thinking", job.tail, npc, job.npc_epoch, speaker)
+                        replies.status("thinking", job.tail, npc, job.npc_epoch, speaker, job.chat)
                     log("AI_RETRY", f"seq={seq}\t{activity.log_code('A102')}",
                         say=f"{st.npc_name()}: AI 서버가 느려 한 번 더 요청하는 중 (A102)")
                     trail.add_code("A102")

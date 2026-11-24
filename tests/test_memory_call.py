@@ -89,6 +89,8 @@ def finish_checks(tmp):
     ok(p["profile"] == ["귤을 좋아함"] and done["notes"] == ["Alice는 귤을 좋아한다"], "profile and memo still stored")
     ok(done["usage"] == {"in": 1000, "out": 100} and done["cost_usd"] > 0, "usage and cost are reported")
     ok(st.memory_changes == 1 and st.memory_changed_at == done["at"], "the session change count")
+    ok((st.memory_changed_kind, st.memory_changed_name) == ("profile", "Alice"),
+       "last change: profile before a memo (the impression was not changed)")
 
     job = st.memory_begin("Alice")
     done = st.memory_finish(job, answer(changed=False, impression="무시", notes=["무시"]))
@@ -99,6 +101,10 @@ def finish_checks(tmp):
     ok(st.players["Alice"]["note"] == "새 인상" and st.players["Alice"]["before"] == "내가 손으로 적음"
        and st.players["Alice"]["profile"] == ["귤을 좋아함"] and done["notes"] == [],
        "impression with the one before it; an empty profile never wipes it; repeats and none-markers are skipped")
+    ok((st.memory_changed_kind, st.memory_changed_name) == ("impression", "Alice"), "last change: the impression")
+    ok(st.state()["players"]["Alice"]["profile"] == ["귤을 좋아함"], "the settings page data carries the profile lines")
+    with open(os.path.join(ROOT, "settings_page.html"), encoding="utf-8") as f:
+        ok("p.profile.map" in f.read(), "the settings page lists them (아는 것)")
     job = st.memory_begin("Alice")
     done = st.memory_finish(job, answer(profile=["a", "b", "b", "c", "d", "e", "없음"], notes=["1", "2", "3"]))
     ok(st.players["Alice"]["profile"] == ["a", "b", "c", "d"] and done["notes"] == ["1", "2"],
@@ -109,6 +115,7 @@ def finish_checks(tmp):
     done = st.memory_finish(job, answer(impression="잠금 무시", profile=["잠금 무시"], notes=["잠겨도 메모"]))
     ok(st.players["Alice"]["note"] == "새 인상" and st.players["Alice"]["profile"] == ["a", "b", "c", "d"]
        and done["notes"] == ["잠겨도 메모"], "locked: impression and profile kept, memos still written")
+    ok((st.memory_changed_kind, st.memory_changed_name) == ("note", ""), "last change: a memo names no person")
     st.set_locked("Alice", False)
 
     # undo: the newest backup is the memory call; it is taken back without switching compaction off

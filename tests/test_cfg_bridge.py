@@ -260,7 +260,8 @@ def unit_checks(tmp):
     c = cfg()
     ok(set(c) == {"ok", "rev", "npc", "speaker", "persona", "auto", "keep_history", "smalltalk", "players", "notes", "history",
                   "dictate", "msg", "act", "errors", "memory"}, "/cfg keys")
-    ok(set(c["memory"]) == {"v", "persona", "people", "notes", "changed_at", "changes", "digest"}
+    ok(set(c["memory"]) == {"v", "persona", "people", "notes", "changed_at", "changes", "changed_kind", "changed_name",
+                            "digest"}
        and c["memory"]["people"][0]["name"] == "Tester One" and c["memory"]["people"][0]["talks"] == 9,
        "/cfg memory (t20): the people the NPC talked with, newest first")
     ok(isinstance(c["errors"], list), "/cfg errors (TODO 140) is a list")
@@ -275,6 +276,26 @@ def unit_checks(tmp):
     ok(len(memory["people"]) <= cfg_bridge.MEMORY_PEOPLE and all(len(p["note"]) <= cfg_bridge.CARD_CHARS for p in memory["people"])
        and len(memory["digest"].encode("utf-8")) <= cfg_bridge.DIGEST_MAX_BYTES
        and memory["digest"].startswith(cfg_bridge.DIGEST_HEAD + "\nT\t"), "memory block and digest stay within their limits")
+    lines = memory["digest"].split("\n")
+    ok(len(lines[1].split("\t")) == 5 and all(len(ln.split("\t")) == 5 for ln in lines if ln.startswith("U\t")),
+       "t21: T has 5 fields (kind, name), U has 5 (talks)")
+
+    # t21: a full digest still fits 3000 bytes; memos give way first, then people, persona last
+    full = {"persona": ["성" * 20] * 3, "changed_at": "2026-11-24 09:00", "changes": 99,
+            "changed_kind": "impression", "changed_name": "이" * 60,
+            "people": [{"name": "이" * 10, "note": "인" * 80, "profile": ["아" * 10] * 2, "talks": 123456}] * 8,
+            "notes": [{"text": "메" * 30}] * 8}
+    text = cfg_bridge.digest(full)
+    heads = [ln.split("\t")[0] for ln in text.split("\n")]
+    ok(len(text.encode("utf-8")) <= cfg_bridge.DIGEST_MAX_BYTES and heads.count("P") == 3 and heads.count("U") == 8
+       and 0 < heads.count("N") < 8 and text.split("\n")[1].split("\t")[3:] == ["impression", cfg_bridge._cut("이" * 60, persona_store.MAX_NAME_CHARS)]
+       and all(ln.endswith("\t123456") for ln in text.split("\n") if ln.startswith("U\t")),
+       f"full digest: {len(text.encode('utf-8'))} bytes, {heads.count('N')} memos kept")
+    many = dict(full, notes=[], people=[dict(full["people"][0], note="𝄞" * 60, profile=["𝄞" * 60])] * 8,
+                persona=["𝄞" * 60] * 3)
+    text = cfg_bridge.digest(many)
+    ok(len(text.encode("utf-8")) <= cfg_bridge.DIGEST_MAX_BYTES and text.count("\nU\t") < 8 and text.count("\nP\t") == 3,
+       "4-byte letters: the last people give way before persona lines")
 
     # ---- dictation state
     send(op="dictate", target="note_add")

@@ -408,8 +408,12 @@ function renderPlayers() {
     head.append(el("span", { className: "tag" }, "대화 " + (p.talks || 0) + "번"));
     if (p.updated) head.append(el("span", { className: "tag" }, "고친 때 " + p.updated));
     head.append(count, del);
-    box.append(el("div", { className: "item" }, head, ta,
-      el("label", { className: "check" }, lock, el("span", {}, "이 메모 잠그기 (NPC가 스스로 바꾸지 못하게)"))));
+    const item = el("div", { className: "item" }, head, ta);
+    // the memory call's profile lines ("아는 것"): read-only, shown only when there are any
+    if (p.profile && p.profile.length)
+      item.append(el("div", { className: "sub" }, "아는 것"), el("ul", {}, ...p.profile.map(line => el("li", {}, line))));
+    item.append(el("label", { className: "check" }, lock, el("span", {}, "이 메모 잠그기 (NPC가 스스로 바꾸지 못하게)")));
+    box.append(item);
   }
 }
 
