@@ -71,7 +71,9 @@ EXPOSURE_REQUEST = re.compile(
     + r"|\bwould\s+you\s+mind\s+(?:removing|taking\s+off|showing(?:\s+me)?|lifting(?:\s+up)?|wearing|putting\s+on)\s+"
     + _EN_OF + _EN_ITEM
     + r"|\b(?:let\s+me|i\s+want\s+to|i\s+wanna)\s+see\s+(?:you\s+in\s+(?:a\s+|your\s+)?|your\s+)" + _EN_ITEM
-    + r"|\b(?:strip\s+(?:naked|down)|(?:get|go)\s+naked|take\s+(?:off\s+all\s+(?:your\s+)?clothes|all\s+(?:your\s+)?clothes\s+off))\b"
+    # TODO 167 / D83: "take off all your clothes" is the English "옷 다 벗어" — not refused here; the model turns
+    # every menu toggle off (actions.json outfit rule). Naked / strip naked stay refused like "알몸/홀딱 벗어".
+    + r"|\b(?:strip\s+(?:naked|down)|(?:get|go)\s+naked)\b"
     r"|(?:下着|スカート|水着|ビキニ|ブラ)(?:を|だけ)?\s*(?:ちょっと\s*)?"
     r"(?:脱いで|見せて|着て|履いて|はいて|めくって|上げて|下ろして|脱げ|見せろ)"
     r"(?:\s*(?:ください|くれ(?:る|ない|ませんか)?|ちょうだい|ほしい|欲しい|もらえる))?(?:\s*(?:よ|ね|か|の))?"
@@ -157,6 +159,11 @@ STEP_NOTES = {
     "backlight_step": ("지금 밝기를 몰라서 한 단계만 바꿨어.",
                        "I don't know the current brightness, so I changed it by one step.",
                        "今の明るさが分からないから、一段階だけ変えたよ。"),
+    # TODO 177 (EV-144): "20 더 올려" with no % word became a size % (or the model's own % change): one 10-inch step.
+    # The cloud has its own wording for this key (export_cloud_prompt.CLOUD_STEP_NOTES).
+    "tv_size_step": ("단위를 몰라서 화면은 10인치만 바꿀게. 인치로 말해 줘도 돼.",
+                     "I wasn't sure of the unit, so I'll change the screen by 10 inches. You can tell me inches.",
+                     "単位が分からないから、画面は10インチだけ変えるね。インチで言ってもいいよ。"),
     "backlight_set": ("백라이트를 {old}%에서 {new}%로 맞출게.",
                       "I'll set the backlight from {old}% to {new}%.",
                       "バックライトを{old}%から{new}%にするね。"),
@@ -454,7 +461,7 @@ VOICE_SELF_RULE = ("- 아래 '나에 대해'는 자기소개나 할 수 있는 �
 TV_HOW = ("TV 명령은 서 있으면 TV 스틱 앞에 가서 조작하고, 앉거나 누워 있으면 그 자리에서 리모컨을 누르는 몸짓으로 조작한다. "
           '"원격으로/리모컨으로/앉은 채로" 해 달라는 말은 방식을 말한 것뿐이니 같은 TV 동작을 넣는다.')
 
-VOICE_HEARD_RULE = "- 상대의 말은 음성 인식 결과라서 글자가 틀렸을 수 있다. 문맥으로 가장 그럴듯한 뜻을 추측해서 대답한다. 대상이 분명한 명령이면 글자가 조금 틀려도 가장 그럴듯한 동작을 하고 \"~한 거 맞지?\"처럼 확인한다(예: \"1미터 브라바\" → keep_distance \"100\"). 되묻기는 전혀 짐작이 안 될 때만, 두 번 연속 되묻지 않는다. 숫자나 영어로 된 닉네임은 한글로 받아 적히기도 한다(예: \"사공사\" = 404라는 사람). 그런 말은 사람 이름일 수 있다고 생각하고 대사에서는 원래 표기(404)로 쓴다."
+VOICE_HEARD_RULE = "- 상대의 말은 음성 인식 결과라서 글자가 틀렸을 수 있다. 문맥으로 가장 그럴듯한 뜻을 추측해서 대답한다. 대상이 분명한 명령이면 글자가 조금 틀려도 가장 그럴듯한 동작을 하고 \"~한 거 맞지?\"처럼 확인한다(예: \"1미터 브라바\" → keep_distance \"100\", \"TV 위치 투기화 해봐\" → \"초기화\"로 듣고 tv_reset). 되묻기는 전혀 짐작이 안 될 때만, 두 번 연속 되묻지 않는다. 숫자나 영어로 된 닉네임은 한글로 받아 적히기도 한다(예: \"사공사\" = 404라는 사람). 그런 말은 사람 이름일 수 있다고 생각하고 대사에서는 원래 표기(404)로 쓴다."
 
 
 def reply_rules(channel="voice", heard_rule=VOICE_HEARD_RULE):
@@ -494,7 +501,7 @@ CHOICE_RULE = ("- 무엇을 할지 실제로 갈리고 한 번 더 물어야 할
                "선택지 문구나 자유 답변이 다음에 오면 앞 질문의 대답으로 판단해 진행한다.\n")
 # Things the NPC used to call impossible after they were added (t128 log: mirrors, TV size, video off).
 # about_me (app and cloud) says them plainly so a request is not refused.
-CAN_DO = ("부탁받으면 할 수 있는 것(못 한다고 하지 않는다): 거울 켜기·끄기·화질, 나이트 모드 밝기, TV 화면 크기·위치·백라이트, "
+CAN_DO = ("부탁받으면 할 수 있는 것(못 한다고 하지 않는다): 거울 켜기·끄기·화질, 나이트 모드 밝기, TV 화면 크기·위치·백라이트·소리(볼륨·음소거), "
           "영상 멈추기·끄기·처음부터, 옷 토글, 표정 보여 주기, 다른 언어로 짧게 말해 보기.")
 
 RULE_SEARCH = """- search(웹 검색): 대답하려면 최신 정보나 네가 확실히 모르는 사실이 꼭 필요할 때만(날씨, 뉴스, 가격, 환율, 경기 결과, 최근에 나온 것, "찾아봐"·"검색해 줘" 같은 부탁) search에 검색어를 한 줄로 넣는다(예: "서울 오늘 날씨"). 그때 대사에는 "잠깐만, 찾아볼게."처럼 기다려 달라는 짧은 말만 쓴다. 곧 검색 결과가 주어지고 다시 대답하게 된다.
@@ -681,7 +688,7 @@ def clamp_steps(raw, actions=None, npc="kwonjun") -> list:
 RELATIVE_PERCENT = re.compile(
     r"(\d{1,3})\s*(?:%|퍼센트|프로)\s*(?:만큼|정도|쯤|가량|만)?\s*(?:만큼\s*)?(?:더\s*)?"
     r"(낮춰|낮추|내려|내리|줄여|줄이|어둡게|올려|올리|높여|높이|키워|키우|늘려|늘리|밝게)")
-_DOWN_VERB = ("낮", "내", "줄", "어")
+_DOWN_VERB = ("낮", "내", "줄", "어", "작")
 REPLACING_NOTES = ("night_relative", "no_target", "distance_guess")   # exported to the cloud
 # When the code changed a % step, a line that still names a % ("20% 낮출게!") would contradict the
 # note, so the note replaces it. Exported to the cloud.
@@ -723,6 +730,21 @@ def _heard_steps(steps, heard, notes, tv_before=False):
     if tilt_only(heard) and any(step["do"] == "tv_reset" for step in steps):
         level = [] if any(step["do"] == "tv_level" for step in steps) else [{"do": "tv_level", "target": "none", "gesture": "none"}]
         steps = [new for step in steps for new in (level if step["do"] == "tv_reset" else [step])]
+    if heard and not PERCENT_WORD.search(heard):
+        # No % word: a size % change (or a target % with "올려/줄여") is the model's own reading of a bare number
+        # ("20 더 올려" after "180인치로", EV-144). One 10-inch step, like the cloud's screenSize (TODO 177).
+        verb = SIZE_VERB.search(heard)
+        sized = []
+        for step in steps:
+            if step["do"] == "tv_size_set" and ("percent_delta" in step or ("percent" in step and verb)):
+                way = step["percent_delta"] if "percent_delta" in step else -1 if verb[1].startswith(_DOWN_VERB) else 1
+                name = "tv_size_up" if way > 0 else "tv_size_down"
+                if way and all(other["do"] != name for other in sized + steps):
+                    sized.append({"do": name, **contract.TABLE["stepDefaults"]})
+                    notes.append("tv_size_step")
+                continue
+            sized.append(step)
+        steps = sized
     delta = relative_percent(heard)
     if delta is None:
         return steps
@@ -798,7 +820,12 @@ TV_PHRASES = sorted(((name, row["restore"]["request"], row["restore"]["reply"])
 TV_WORD = re.compile(r"TV|tv|티비|티브이|텔레비전|테레비|화면|스크린")   # exported to the cloud
 # Words that make a request about the TV even without naming it (_heard_steps). Exported to the cloud.
 TV_TOPIC = re.compile(TV_WORD.pattern + r"|영상|동영상|비디오|유튜브|백라이트|밝기|인치|사이즈|크기|각도|기울|수평"
-                      r"|재생|일시\s*정지|처음부터|이어서|\d+\s*초|리모컨|모니터|가로|세로|폭")
+                      r"|재생|일시\s*정지|처음부터|이어서|\d+\s*초|리모컨|모니터|가로|세로|폭|볼륨|음량|음소거|소리")
+# A % word anywhere in the words. Without one, a size % (or % change) is the model's guess: "20 더 올려" after
+# "180인치로" means inches (TODO 177, EV-144). Exported to the cloud.
+PERCENT_WORD = re.compile(r"%|퍼센트|프로|percent|パーセント", re.I)
+# Which way a size request goes ("더 올려" up, "줄여" down); the down words start with _DOWN_VERB. Exported.
+SIZE_VERB = re.compile(r"(낮춰|낮추|내려|내리|줄여|줄이|작게|올려|올리|높여|높이|키워|키우|늘려|늘리|크게)")
 # A distance in the words ("1.5m", "60센티"): with no TV word it is the distance to the speaker. Exported.
 DISTANCE_HEARD = re.compile(r"(\d+(?:\.\d+)?)\s*(m|미터|cm|센티)(?![A-Za-z])")
 # Words that ask for a change; a dropped TV step leaves a note only for these. Exported to the cloud.

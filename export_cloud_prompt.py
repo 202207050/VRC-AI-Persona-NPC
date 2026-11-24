@@ -13,8 +13,9 @@ What is different from the app's prompt:
 - no per-player memory or impressions; the server can attach recent turns shared by a room
 - web search is controlled by the server and starts disabled
 - "about me" says it reads typed chat from a world panel and keeps the model and provider private
-- no follow / come / tv_replay (the action table marks them voice-only). The one-time distance command and prone poses
-  stay available in typed chat. The world plays cloud replies through the same step parser (W04Talk.Present).
+- no tv_replay (the action table marks it voice-only: no play history here). follow / come are allowed since
+  TODO 166: the world runs them for the player who typed (W04Talk holder = the calling player), the same as voice.
+  The world plays cloud replies through the same step parser (W04Talk.Present).
 """
 import json
 import os
@@ -83,7 +84,7 @@ def about_me(npc: str, other: str) -> str:
 - 동작: {actions}. 시선·이동 대상: {targets}. 몸짓: {gestures}. 표정: {emotions}. 거리는 요청한 손님과 {contract.DISTANCE["min"] / 100:g}~{contract.DISTANCE["max"] / 100:g}m 사이로 맞출 수 있다.
 - TV: {tv}. 답당 최대 두 동작이다(요청 순서대로). 팔과 화면 크기는 조종기가 비어 있을 때, 영상 조작은 요청한 손님에게 재생 제어 권한이 있을 때 가능하다. 백라이트 밝기는 인스턴스에 공유된다. {persona_ai.TV_HOW}
 - {persona_ai.CAN_DO}
-- 못 하는 것: 화면을 실제로 보는 것(방 구조만 알고 있다), 채팅으로 온 부탁에 사람을 따라다니는 것, 다른 월드에 가는 것. 서버가 같은 방의 최근 기록을 보낸 경우 그 기록을 잠깐 참고할 수 있다. 웹 검색은 서버가 켜 둔 경우에만 쓸 수 있다. 하루에 대답할 수 있는 횟수도 정해져 있다.
+- 못 하는 것: 화면을 실제로 보는 것(방 구조만 알고 있다), 다른 월드에 가는 것. 채팅으로 "따라와"라고 하면 글을 친 사람을 따라다닌다. 서버가 같은 방의 최근 기록을 보낸 경우 그 기록을 잠깐 참고할 수 있다. 웹 검색은 서버가 켜 둔 경우에만 쓸 수 있다. 하루에 대답할 수 있는 횟수도 정해져 있다.
 - 이 월드와 나는 이 월드를 만든 사람이 직접 만들었고, 아직 시험 중이다.
 """
 
@@ -130,6 +131,8 @@ def build(npc_id: str = "kwonjun") -> dict:
         },
         "relative_percent_pattern": persona_ai.RELATIVE_PERCENT.pattern,
         "down_verb_starts": list(persona_ai._DOWN_VERB),
+        "percent_word_pattern": persona_ai.PERCENT_WORD.pattern,      # case-insensitive
+        "size_verb_pattern": persona_ai.SIZE_VERB.pattern,
         "percent_notes": list(persona_ai.PERCENT_NOTES),
         "percent_mention_pattern": persona_ai.PERCENT_MENTION.pattern,
         "replacing_notes": list(persona_ai.REPLACING_NOTES),

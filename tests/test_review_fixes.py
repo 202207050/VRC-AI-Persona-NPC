@@ -139,17 +139,18 @@ def step_checks(tmp):
     ok("따라다니기" in brain.about_me() and "화면 최대 크기" in brain.about_me() and "문 쪽" not in brain.about_me(),
        "about me lists the new abilities")
 
-    # cloud: no follow / come, and the exported file on disk is current
+    # cloud: follow / come since TODO 166 (the world follows the player who typed), no tv_replay; the file is current
     data = export_cloud_prompt.build_all()
-    ok("follow" not in data["actions"] and "come" not in data["actions"]
+    ok("follow" in data["actions"] and "come" in data["actions"] and "tv_replay" not in data["actions"]
        and data["schema"]["properties"]["steps"]["items"]["properties"]["do"]["enum"] == data["actions"],
-       "cloud actions leave out follow and come")
-    ok(all(a in data["actions"] for a in NEW_ACTIONS if a not in ("follow", "come")), "cloud keeps sit/lie/stand/stop/go_sit/tv_*")
+       "cloud actions include follow and come, not tv_replay")
+    ok(all(a in data["actions"] for a in NEW_ACTIONS), "cloud keeps sit/lie/stand/follow/stop/come/go_sit/tv_*")
     ok("bridge_view" in data["targets"] and "door" not in data["targets"], "cloud targets: bridge_view")
     for npc in persona_store.NPC_IDS:
         text = data["personas"][npc]["system_fixed"]
-        ok("- follow:" not in text and "- come:" not in text and "- go_sit:" in text and "- stop:" in text,
-           f"cloud rules for {npc} have no follow / come line")
+        ok("- follow:" in text and "- come:" in text and "- go_sit:" in text and "- stop:" in text
+           and "채팅으로 온 부탁에 사람을 따라다니는 것" not in text,
+           f"cloud rules for {npc} have the follow / come lines like the app")
     ok("- follow:" in persona_ai.RULES, "the app's own rules were not changed by the export")
     with open(export_cloud_prompt.OUT_PATH, encoding="utf-8") as f:
         on_disk = json.load(f)

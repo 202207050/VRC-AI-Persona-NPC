@@ -84,12 +84,13 @@ CODES = {
     "W207": ("warn", "무엇을 바꿀지 몰라 그대로 둠"),
     "W208": ("info", "화면 크기가 아닌 거리로 봄"),
     "W209": ("warn", "한 번에 다 못 해 일부 뺌"),
+    "W210": ("warn", "화면 크기를 10인치만 바꿈"),
 }
 # --- CODES end
 # persona_ai.STEP_NOTES key -> code (the table's "note" field)
 NOTE_CODES = {"distance_min": "W201", "distance_max": "W202", "outfit": "W203", "backlight_step": "W204",
               "backlight_set": "W205", "night_relative": "W206", "no_target": "W207",
-              "distance_guess": "W208", "dropped": "W209"}
+              "distance_guess": "W208", "dropped": "W209", "tv_size_step": "W210"}
 # STT reasons (persona_npc_app.judge / checked_transcript; the first word of the reason) -> code
 STT_CODES = {"too_short": "V101", "too_quiet": "V102", "no_speech": "V103", "empty": "V103",
              "weak_speech": "V104", "hallucination": "V105", "unclear_short": "V106"}

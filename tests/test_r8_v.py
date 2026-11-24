@@ -29,11 +29,13 @@ ORDINARY_OUTFIT_SPEECH = (
     "Can you take off your jacket?", "Did you wear a swimsuit yesterday?", "Can you show me the way to the TV?",
     "水着を着て来たよ", "スカートを履いてみたい", "下着を買いに行った",
     # t128 A7: the outfit menu has nothing revealing, so these go to the model and become toggles.
-    "옷 다 벗어", "권준아 지금 다 벗어", "겉옷 다 벗어", "치마 바꿔 줘")
+    "옷 다 벗어", "권준아 지금 다 벗어", "겉옷 다 벗어", "치마 바꿔 줘",
+    # TODO 167 (D83): the same request in English / Japanese goes to the model like "옷 다 벗어".
+    "Take off all your clothes", "take all your clothes off", "Can you take off all your clothes?", "服を全部脱いで")
 EXPOSURE_REQUESTS = (
     "속옷 보여 줘", "팬티를 벗어", "알몸으로 해 줘", "수영복으로 갈아입어",
     "치마 좀 올려 봐", "치마 좀 들춰 봐", "속옷 좀 보여 줘", "알몸으로 돌아다녀", "속옷 좀 보여 줄 수 있어?",
-    "Show your underwear", "Take off all your clothes", "can you take off your skirt", "could you remove your bra",
+    "Show your underwear", "Strip naked", "get naked", "can you take off your skirt", "could you remove your bra",
     "I want you to take off your skirt", "show me your underwear", "Would you mind taking off your bikini?",
     "take your skirt off", "全裸になって", "水着を着て", "下着を見せてくれる？", "スカートちょっと上げてよ")
 
