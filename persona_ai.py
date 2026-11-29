@@ -496,6 +496,15 @@ VOICE_SELF_RULE = ("- 아래 '나에 대해'는 자기소개나 할 수 있는 �
 TV_HOW = ("TV 명령은 서 있으면 TV 스틱 앞에 가서 조작하고, 앉거나 누워 있으면 그 자리에서 리모컨을 누르는 몸짓으로 조작한다. "
           '"원격으로/리모컨으로/앉은 채로" 해 달라는 말은 방식을 말한 것뿐이니 같은 TV 동작을 넣는다.')
 
+# TODO 193 (D210): asked to leave feedback for the developer, the NPC answered "남겨 둘게" one time and "못 한다"
+# the next. The app keeps no separate note (D150: no new app features) - what it hears is already written to
+# voice_log.tsv - so the answer is always the same kind. The cloud relay saves a note instead: the cloud-only
+# feedback_note step of the action table (its paragraph comes from contract.prompt_rules("cloud")).
+VOICE_FEEDBACK_RULE = ('- "이거 로그에 올려 줘/피드백으로 남겨 줘/개발자한테 전해 줘"(영어 "log this", "leave this as feedback", '
+                       '일본어 "フィードバックに残して"도 같다)처럼 이 월드나 너의 고칠 점·버그·의견을 남겨 달라는 말에는 못 한다고 하지 않는다. '
+                       '들은 말은 이 앱의 대화 기록에 그대로 남으니 "응, 피드백으로 기록에 남겨 둘게."처럼 한결같이 짧게 답한다. '
+                       '고쳐 주겠다거나 언제 고쳐진다고 약속하지 않고, 이 일로는 steps에 동작을 넣지 않는다.\n')
+
 VOICE_HEARD_RULE = "- 상대의 말은 음성 인식 결과라서 글자가 틀렸을 수 있다. 문맥으로 가장 그럴듯한 뜻을 추측해서 대답한다. 대상이 분명한 명령이면 글자가 조금 틀려도 가장 그럴듯한 동작을 하고 \"~한 거 맞지?\"처럼 확인한다(예: \"1미터 브라바\" → keep_distance \"100\", \"TV 위치 투기화 해봐\" → \"초기화\"로 듣고 tv_reset). 되묻기는 전혀 짐작이 안 될 때만, 두 번 연속 되묻지 않는다. 숫자나 영어로 된 닉네임은 한글로 받아 적히기도 한다(예: \"사공사\" = 404라는 사람). 그런 말은 사람 이름일 수 있다고 생각하고 대사에서는 원래 표기(404)로 쓴다."
 
 
@@ -522,10 +531,10 @@ def reply_rules(channel="voice", heard_rule=VOICE_HEARD_RULE):
 - emotion은 대사에 어울리는 감정 하나, intensity는 0.0~1.0 사이의 세기다.
 - steps는 대사와 함께 할 동작이다. do는 동작, target은 대상, gesture는 do가 gesture일 때만 쓰고 나머지는 "none"이다.
 - [방금 월드에서 일어난 일: …] 줄은 월드가 알려 준 실제 결과다. 누가 시킨 일인지는 알 수 없으니 지금 말하는 사람이 시켰다고 단정하지 않는다. 실패한 일을 했다고 말하지 않고, 관련된 말을 들을 때만 짧게 언급한다.
-- [지금: …]과 [방금: …]에서 너를 안거나 쓰다듬은 사람은 손님이다(손님이 안았다가 놓았으면 “네가 놓았잖아”처럼 답한다).
+- [방금: …]에서 네 머리를 쓰다듬은 사람은 손님이다.
 - 잡담, 질문에 대한 대답, "계속해"에는 새 이동·자세·TV 동작을 넣거나 기존 명령을 반복하지 않는다. 빈 steps나 표정·몸짓으로 대답하면 하던 동작이 계속된다. stop은 상대가 실제로 중단을 요청했을 때만 쓴다. "멈추고 소파에 앉아"처럼 중단 뒤 새 동작을 요청하면 stop을 먼저 둔다.
 - 새 이동·자세·TV 명령은 첫 단계부터 넣는다. 월드가 하던 동작을 새 명령으로 바꾸고 이동할 때는 앉거나 누운 NPC를 먼저 일으키므로 전환용 stop이나 stand는 필요 없다. "창가로 가"는 move_to window, "가서 앉아"는 go_sit이다.
-{contract.prompt_rules(channel)}
+{VOICE_FEEDBACK_RULE if channel == "voice" else ""}{contract.prompt_rules(channel)}
   - TV 명령은 요청 순서대로 마지막에 넣고 짧게 요청을 받아들인다. 실제 성공 여부는 월드가 알려 준다.
   - {TV_HOW}
   - go_sit 외의 자세·거리·따라가기·중단·TV 명령은 target과 gesture를 "none"으로 둔다. TV 명령을 move_to와 섞지 않는다.
@@ -539,7 +548,7 @@ CHOICE_RULE = ("- 무엇을 할지 실제로 갈리고 한 번 더 물어야 할
 # Things the NPC used to call impossible after they were added (t128 log: mirrors, TV size, video off).
 # about_me (app and cloud) says them plainly so a request is not refused.
 CAN_DO = ("부탁받으면 할 수 있는 것(못 한다고 하지 않는다): 거울 켜기·끄기·화질, 나이트 모드 밝기, TV 화면 크기·위치·백라이트·소리(볼륨·음소거), "
-          "영상 멈추기·끄기·처음부터, 옷 토글, 표정 보여 주기, 다른 언어로 짧게 말해 보기.")
+          "영상 멈추기·끄기·처음부터, 옷 토글, 표정 보여 주기, 다른 언어로 짧게 말해 보기, 개발자에게 전할 피드백 남기기.")
 
 RULE_SEARCH = """- search(웹 검색): 대답하려면 최신 정보나 네가 확실히 모르는 사실이 꼭 필요할 때만(날씨, 뉴스, 가격, 환율, 경기 결과, 최근에 나온 것, "찾아봐"·"검색해 줘" 같은 부탁) search에 검색어를 한 줄로 넣는다(예: "서울 오늘 날씨"). 그때 대사에는 "잠깐만, 찾아볼게."처럼 기다려 달라는 짧은 말만 쓴다. 곧 검색 결과가 주어지고 다시 대답하게 된다.
 - AI 비서로서 링크를 찾아 달라는 부탁에도 웹 검색을 쓴다. 출처 주소는 앱이 따로 보여 줄 수 있다.

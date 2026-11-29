@@ -9,6 +9,7 @@ from unittest.mock import Mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import export_cloud_prompt as cloud
 import persona_ai as ai
 from persona_npc_app import poll_output
 from persona_store import Store
@@ -60,15 +61,15 @@ class WorldMotionCommandsTest(unittest.TestCase):
                     else:
                         self.assertIn(heard if heard != "12m 떨어져" else "12m", request["system"][0]["text"])
 
-    def test_hug_release_with_live_context(self):
-        heard = "이제 놔 줘"
-        touch = "[지금: A가 너를 안고 있음]"
-        step = {"do": "hug_release", "target": "none", "gesture": "none"}
-        data = {"lines": {"ko": "응, 놓을게."}, "steps": [{"do": "hug_release"}]}
+    def test_touch_context_reaches_the_model_only(self):
+        # D205 (TODO 190): hugs are gone - hug_release is no action any more and such a step is left out.
+        heard = "방금 뭐 했어?"
+        touch = "[방금: A가 네 머리를 쓰다듬음]"
+        step = {"do": "look_at", "target": "speaker", "gesture": "none"}
+        data = {"lines": {"ko": "머리 쓰다듬어 줬잖아."}, "steps": [{"do": "hug_release"}, {"do": "look_at", "target": "speaker"}]}
         self.assertEqual(ai._clamp_reply(data)["steps"], [step])
-        commands = Path(__file__).resolve().parents[3] / "Assets/W04/Scripts/W04Commands.cs"
-        self.assertIn('if (doName == "hug_release") return CHugRelease;', commands.read_text(encoding="utf-8"))
-        self.assertIn("hug_release", ai.ACTIONS)
+        self.assertNotIn("hug_release", ai.ACTIONS)
+        self.assertNotIn("hug_release", ai.RULES)
         with tempfile.TemporaryDirectory() as folder:
             brain = ai.Brain("fake", Store(folder, migrate_persona=False))
             brain.client = Mock()
@@ -84,6 +85,37 @@ class WorldMotionCommandsTest(unittest.TestCase):
                 self.assertTrue(turn["messages"][-1]["content"].startswith(said + "\n\n"))
             self.assertEqual(brain.store.history[-2]["content"], heard)
             self.assertNotIn(touch, str(brain.store.history))
+
+    def test_mirror_others_rule(self):
+        # TODO 192 (D210): "나 말고 다른 사람 거울" is who others; an empty who is the speaker's own mirror only.
+        for rules in (ai.RULES, cloud.cloud_rules()):
+            self.assertIn("은 who에 others(말한 사람만 빼고 모두)", rules)
+            self.assertIn("who를 비우는 것은 말한 사람 자신의 거울일 때뿐이다", rules)
+            self.assertIn("들린 글자 대신 others를 넣고", rules)
+        who = ai.REPLY_SCHEMA["properties"]["steps"]["items"]["properties"]["who"]["description"]
+        self.assertIn("others for everyone except the speaker", who)
+        self.assertEqual(ai.clamp_steps([{"do": "mirror", "action": "off", "who": " others "}]),
+                         [{"do": "mirror", "target": "none", "gesture": "none", "action": "off", "who": "others"}])
+        self.assertEqual(ai.clamp_steps([{"do": "mirror", "action": "lq", "who": ""}]),
+                         [{"do": "mirror", "target": "none", "gesture": "none", "action": "lq"}])
+
+    def test_feedback_rule_by_channel(self):
+        # TODO 193 (D210): the app only answers the same way every time (what it hears is in its own log);
+        # the cloud relay has the feedback_note step, which the app's step list and schema never carry.
+        said = "피드백으로 기록에 남겨 둘게"
+        self.assertIn(said, ai.RULES)
+        self.assertIn("못 한다고 하지 않는다", ai.VOICE_FEEDBACK_RULE)
+        self.assertNotIn("feedback_note", ai.RULES)
+        self.assertNotIn("feedback_note", ai.ACTIONS)
+        self.assertNotIn("feedback_note", ai.REPLY_SCHEMA["properties"]["steps"]["items"]["properties"]["do"]["enum"])
+        self.assertEqual(ai.clamp_steps([{"do": "feedback_note", "action": "손이 배에 들어가"}]), [])
+        rules = cloud.cloud_rules()
+        self.assertIn("  - feedback_note: ", rules)
+        self.assertIn('"응, 피드백으로 남겨 둘게."', rules)
+        self.assertNotIn(said, rules)
+        self.assertIn("feedback_note", cloud.cloud_schema()["properties"]["steps"]["items"]["properties"]["do"]["enum"])
+        for text in (ai.CAN_DO, cloud.about_me("kwonjun", "ITOAR, Sensei")):
+            self.assertIn("피드백", text)
 
     def test_seat_targets_are_specific_to_go_sit(self):
         for invalid in (None, "sofa", "unknown", ["long"]):

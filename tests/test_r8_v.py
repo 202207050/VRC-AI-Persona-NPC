@@ -58,7 +58,7 @@ class R8VoiceTests(unittest.TestCase):
         self.brain.client = NS(messages=NS(create=create))
 
     def test_priority_and_history(self):
-        commands = [{"do": "move_to", "target": "window"}, {"do": "sit"}, {"do": "hug_release"}]
+        commands = [{"do": "move_to", "target": "window"}, {"do": "sit"}, {"do": "follow"}]
         decorations = [{"do": "look_at"}, {"do": "gesture"}, {"do": "wait"}, {"do": "emote", "emotion": "happy"}]
         self.responses.extend([
             response("해 볼게.", [*decorations, *commands]),
@@ -70,7 +70,7 @@ class R8VoiceTests(unittest.TestCase):
         # t128: four steps; a wrong step is left out or moved into range and the line says so.
         dropped, far, outfit = (ai.STEP_NOTES[key][0] for key in ("dropped", "distance_max", "outfit"))
         cases = [
-            ("창가로 가서 앉고 놓아 줘", ["look_at", "move_to", "sit", "hug_release"], "해 볼게. " + dropped),
+            ("창가로 가서 앉고 따라와", ["look_at", "move_to", "sit", "follow"], "해 볼게. " + dropped),
             ("20m 떨어져", ["look_at", "gesture", "wait", "keep_distance"], f"그 거리로 움직여 볼게. {far} {dropped}"),
             ("그걸 벗어", ["look_at", "gesture", "wait", "emote"], "그 옷을 벗을게. " + outfit),
             ("TV를 움직여 줘", ["look_at", "mirror", "tv_reset", "tv_closer_max"], "TV를 움직일게. " + dropped),
