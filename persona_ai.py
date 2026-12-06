@@ -130,7 +130,7 @@ TRANSLATIONS = {
     "ja": {"type": "string", "description": "The same line in natural Japanese. Never empty."},
 }
 LINES_SCHEMA = {
-    "type": "object", "properties": {"ko": {"type": "string"}},
+    "type": "object", "properties": {"ko": {"type": "string", "description": "The line in Korean (Hangul), even when asked to speak another language."}},
     "required": ["ko"], "additionalProperties": False,
 }
 
