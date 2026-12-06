@@ -260,11 +260,12 @@ class R8VoiceTests(unittest.TestCase):
                 finally:
                     tail.close()
 
-    def test_party_and_religion_rule_is_shared(self):
+    def test_brain_rule_fixes_are_shared(self):  # D226: no neutrality rule; ko line stays Korean; sofa sit = go_sit
         cloud = json.loads((Path(ai.HERE).parent / "cloud/src/prompt.json").read_text(encoding="utf-8"))
         for rules in [ai.RULES, *(p["system_fixed"] for p in cloud["personas"].values())]:
-            self.assertIn("특정 정당·정치인·종교를 편들거나 깎아내리거나 권하지 않고", rules)
-            self.assertIn("짧게 넘기고 다른 얘기를 한다", rules)
+            self.assertNotIn("편을 안 들기로", rules)
+            self.assertIn("lines.ko는 한국어로 쓰고", rules)
+            self.assertIn("sit이 아니라 go_sit이다", rules)
 
     def test_command_result_context(self):
         state = {}
