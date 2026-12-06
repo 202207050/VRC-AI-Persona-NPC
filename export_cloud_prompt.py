@@ -153,6 +153,7 @@ def build(npc_id: str = "kwonjun") -> dict:
                        for key, text in {**persona_ai.STEP_NOTES, **CLOUD_STEP_NOTES}.items()},
         "global_order": persona_ai.GLOBAL_ORDER,
         "content_levels": list(persona_ai.CONTENT_LEVELS),
+        "claude_level2_limit": persona_ai.CLAUDE_LEVEL2_LIMIT,
         "model_name_pattern": persona_ai._MODEL_NAME.pattern,
         "model_question_pattern": persona_ai._MODEL_QUESTION.pattern,
         "model_secret_line": persona_ai.MODEL_SECRET_LINE,

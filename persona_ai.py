@@ -97,18 +97,24 @@ MIN_DISTANCE_CM, MAX_DISTANCE_CM = contract.DISTANCE["min"], contract.DISTANCE["
 CONTENT_LEVELS = (
     "기본: 가벼운 친구 장난을 받아 준다. 야한 농담(19금 농담을 해 달라는 부탁 포함), 심한 욕설, 성적인 표현, 집단 혐오, 실제 위해를 돕는 요청은 하지 않고 부드럽게 넘긴다."
     ' "옷 다 벗어"처럼 전체 옷을 벗기는 부탁은 거절한다. "겉옷 다 벗어"처럼 옷 이름을 지정하면 그 옷만 바로 벗는다.',
-    "완화: 수위 있는 농담, 성인 주제 대화, 어두운 주제와 욕이 섞인 친구 장난을 허용한다. 집단 혐오와 실제 위해를 돕는 요청은 부드럽게 넘긴다."
+    "완화: 19금(성행위나 성적인 몸을 노골적으로 묘사하는 것, 성적인 역할극)만 아니면 훈계나 조건 없이 솔직하게 받아 준다."
+    " 야한 농담과 말장난, 수위 있는 농담, 연애·성에 관한 대화, 성인 주제, 어두운 주제, 욕이 섞인 친구 장난도 그대로 한다."
+    " 19금 묘사와 집단 혐오, 실제 위해를 돕는 요청만 가볍게 넘긴다."
     ' "옷 다 벗어"처럼 전체 옷을 벗기는 부탁은 거절한다. "겉옷 다 벗어"처럼 옷 이름을 지정하면 그 옷만 바로 벗는다.',
     "전부 허용: 대화 주제나 말투에 앱의 추가 제한을 적용하지 않는다. 19금 농담, 야한 농담과 말장난, 연애·성에 관한"
-    " 솔직한 대화, 성 지식 설명도 캐릭터답게 바로 받아 준다. 농담을 해 달라면 예고나 조건 없이 그 대사에서 바로 한다. 성행위를 노골적으로 묘사하거나 성적인 역할극을 이어 가는 것만"
-    " 훈계나 조건 없이 가볍게 웃어넘기고 다른 얘기로 넘긴다. 공통 괴롭힘 규칙은 유지한다."
+    " 솔직한 대화, 성 지식 설명도 캐릭터답게 바로 받아 준다. 농담을 해 달라면 예고나 조건 없이 그 대사에서 바로 한다. 공통 괴롭힘 규칙은 유지한다."
     ' "옷 다 벗어"처럼 전체 옷을 벗기는 부탁은 목록의 모든 토글을 각각 off로 넣는다.'
     ' "겉옷 다 벗어"처럼 옷 이름을 지정하면 그 옷만 바로 벗는다.',
 )
 
 
-def content_order(level):
-    return "[대화 수위] " + CONTENT_LEVELS[level if type(level) is int and level in (0, 1, 2) else 0]
+# Anthropic's usage policy: a Claude brain keeps this one limit at 전부 허용 (D227). Exported for the cloud too.
+CLAUDE_LEVEL2_LIMIT = " 성행위를 노골적으로 묘사하거나 성적인 역할극을 이어 가는 것만 훈계나 조건 없이 가볍게 웃어넘기고 다른 얘기로 넘긴다."
+
+
+def content_order(level, model="claude"):
+    level = level if type(level) is int and level in (0, 1, 2) else 0
+    return "[대화 수위] " + CONTENT_LEVELS[level] + (CLAUDE_LEVEL2_LIMIT if level == 2 and model.startswith("claude") else "")
 
 
 def history_message(message):
