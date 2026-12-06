@@ -686,18 +686,23 @@ def load_env(path: str = ENV_PATH) -> bool:
 
 
 _BIG_NUMBER = re.compile(r"(?<![\d.,])(\d{4,})(?![\d,]|\.\d|년|年)")
+# OpenAI too (the cloud brain may be gpt-6-luna, 2026-12-06): neither provider's name is ever said.
+_GPT = r"(?:chat\s?)?gpt(?:[- ]?\d+(?:\.\d+)?)?(?:[- ](?:luna|sol|astra|terra|루나|솔|아스트라))?"
+_OPENAI_BRAND = (r"챗\s?(?:GPT|지피티)|지피티|쥐피티|오픈\s?AI|오픈\s?에이아이"
+                 r"|チャット\s?GPT|ジーピーティー|オープン\s?AI")
 _MODEL_WORD = (
-    r"(?<![a-z])(?:claude|anthropic|haiku|sonnet|opus)(?![a-z])"
+    rf"(?<![a-z])(?:claude|anthropic|haiku|sonnet|opus|{_GPT}|open\s?ai|luna|sol|astra)(?![a-z])"
     r"|클로드|앤트로픽|안트로픽|하이쿠|소네트|소넷|소나트|오푸스|오퍼스"
-    r"|クロード|アン(?:ト|ソ)ロピック|ハイク|ソネット|オーパス|オプス")
+    rf"|{_OPENAI_BRAND}|루나|아스트라|솔(?=이|\s|[?？.!,]|$)"
+    r"|クロード|アン(?:ト|ソ)ロピック|ハイク|ソネット|オーパス|オプス|ルナ|アストラ")
 _MODEL_TERM = rf"(?:(?<![a-z])claude[- ](?:haiku|sonnet|opus)(?![a-z])|{_MODEL_WORD})"
 # Brand names only: "나는 하이쿠를 써" means writing a haiku, "나는 클로드를 써" means using the model.
-_MODEL_BRAND = (r"(?:(?<![a-z])(?:claude(?:[- ](?:haiku|sonnet|opus))?|anthropic)(?![a-z])"
-                r"|클로드|앤트로픽|안트로픽|クロード|アン(?:ト|ソ)ロピック)")
+_MODEL_BRAND = (rf"(?:(?<![a-z])(?:claude(?:[- ](?:haiku|sonnet|opus))?|anthropic|{_GPT}|open\s?ai)(?![a-z])"
+                rf"|클로드|앤트로픽|안트로픽|クロード|アン(?:ト|ソ)ロピック|{_OPENAI_BRAND})")
 _MODEL_VERSION = r"(?:\s+\d+(?:\.\d+)?)?"
 # Exported to the cloud. Only match model use/identity or a provider credit, not a name by itself.
 _MODEL_NAME = re.compile(
-    r"^claude-(?:haiku|sonnet|opus)-\d[\d.-]*\s*$"
+    r"^(?:claude-(?:haiku|sonnet|opus)-\d|gpt-\d)[\w.-]*\s*$"
     rf"|(?:내\s*(?:AI\s*)?모델(?:은|이)?|내가\s*(?:쓰는|사용하는)\s*모델(?:은|이)?|\bmy\s+(?:AI\s+)?model\s+is\s+|私のモデルは)\s*{_MODEL_TERM}"
     rf"|(?:나는|난|저는|전|제가|이\s*AI는)\s*{_MODEL_TERM}{_MODEL_VERSION}\s*(?:이야|야|예요|이에요|입니다)(?=\s|[.!?。！？]|$)"
     rf"|(?:나는|난|저는|전|제가|이\s*AI는)\s*(?:{_MODEL_BRAND}{_MODEL_VERSION}\s*(?:AI\s*)?(?:모델)?|{_MODEL_TERM}{_MODEL_VERSION}\s*(?:AI\s*)?모델)"
@@ -705,9 +710,9 @@ _MODEL_NAME = re.compile(
     rf"|\b(?:I am|I['’]m|I use|I run on|I['’]m powered by)\s+{_MODEL_TERM}(?=\s*(?:[.!?]|$|\d))"
     rf"|(?:私|僕|ぼく)は\s*{_MODEL_TERM}\s*(?:です|だ)(?=[。！？\s]|$)"
     r"|^クロード\s*(?:だよ|です)[。！!\s]*$"
-    r"|アン(?:ト|ソ)ロピックのモデル(?:だ|です)"
-    r"|(?:앤트로픽|안트로픽|anthropic)(?:이|에서)\s*(?:나를\s*)?(?:만들었|개발했)"
-    r"|\b(?:built|made|developed|powered)\s+by\s+anthropic\b", re.IGNORECASE)
+    r"|(?:アン(?:ト|ソ)ロピック|オープン\s?AI|OpenAI)のモデル(?:だ|です)"
+    r"|(?:앤트로픽|안트로픽|anthropic|오픈\s?AI|오픈\s?에이아이|open\s?ai)(?:이|가|에서)\s*(?:나를\s*)?(?:만들었|개발했)"
+    r"|\b(?:built|made|developed|powered)\s+by\s+(?:anthropic|open\s?ai)\b", re.IGNORECASE)
 # Exported to the cloud. A question about the model, not the speaker's own name ("나 클로드야").
 _MODEL_QUESTION = re.compile(
     r"(?:너|넌|네|니|당신|이\s*AI)\s*(?:의\s*|는\s*|가\s*)?(?:AI\s*)?"
