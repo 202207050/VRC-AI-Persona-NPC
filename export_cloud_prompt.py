@@ -21,6 +21,7 @@ import json
 import os
 import sys
 import tempfile
+import unicodedata
 from pathlib import Path
 
 import action_contract as contract
@@ -89,6 +90,19 @@ def about_me(npc: str, others: str) -> str:
 """
 
 
+def spoken_name(name: str) -> str:
+    """Drop leading decorative glyphs (Thai digits U+0E50..U+0E59, symbols, punctuation,
+    control/format, spaces) from a display name for prompts (matches cloud/src/npcs.ts spokenName)."""
+    i = 0
+    while i < len(name):
+        ch = name[i]
+        if "\u0e50" <= ch <= "\u0e59" or ch.isspace() or unicodedata.category(ch)[0] in ("S", "P", "C"):
+            i += 1
+        else:
+            break
+    return name[i:].strip() or name.strip()
+
+
 def build(npc_id: str = "kwonjun") -> dict:
     # an empty data folder: the cloud prompt must not pick up anyone's impressions or memory notes
     with tempfile.TemporaryDirectory() as empty:
@@ -97,8 +111,9 @@ def build(npc_id: str = "kwonjun") -> dict:
         npc = store.npc_name()
     if not persona:
         raise SystemExit(f"성격 설정 파일을 읽지 못했습니다: {store.persona_path}")
-    # every other NPC of the roster (npcs_v1.json order), e.g. "ITOAR, Sensei"
-    others = ", ".join(persona_store.DEFAULT_NPC_NAMES[key] for key in persona_store.NPC_IDS if key != store.npc)
+    # every other NPC of the roster (npcs_v1.json order), e.g. "ITOAR, Eromanga Sensei"
+    others = ", ".join(spoken_name(persona_store.DEFAULT_NPC_NAMES[key])
+                       for key in persona_store.NPC_IDS if key != store.npc)
     system_fixed = (cloud_rules() + persona_ai.outfit_rules(store.npc) + CLOUD_RULES
                     + "\n" + about_me(npc, others) + "\n" + persona)
     return {

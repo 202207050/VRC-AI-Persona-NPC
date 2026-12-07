@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import persona_ai
 import persona_store
+from export_cloud_prompt import spoken_name
 
 
 class SelfDescriptionTests(unittest.TestCase):
@@ -27,7 +28,7 @@ class SelfDescriptionTests(unittest.TestCase):
                             self.assertIn(description, blocks[0]["text"])
                             self.assertEqual(blocks[0]["cache_control"], {"type": "ephemeral"})
                             self.assertTrue(all(description not in block["text"] for block in blocks[1:]))
-                            self.assertIn(f"내 이름은 {name}.", description)
+                            self.assertIn(f"내 이름은 {spoken_name(name)}.", description)  # display "๖…" -> spoken name
                             self.assertIn("약 6m", description)
                             self.assertIn("TV 영상 재생", description)
                             self.assertIn(f"최근 대화 {persona_store.MAX_HISTORY}번", description)

@@ -15,7 +15,7 @@
      "outfit": ["겉옷", "넥타이", "양말", "신발"]},
     {"id": "itoa", "name": "ITOAR", "letter": "i", "default_on": false, "host_only": true, "off_in_public": true,
      "outfit": ["겉옷", "신발", "목리본"]},
-    {"id": "sensei", "name": "Sensei", "letter": "s", "default_on": false, "host_only": true, "off_in_public": true,
+    {"id": "sensei", "name": "๖Eromanga Sensei", "letter": "s", "default_on": false, "host_only": true, "off_in_public": true,
      "outfit": ["겉옷", "신발", "눈가리개", "장갑"]}
   ]
 }
