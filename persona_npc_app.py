@@ -140,7 +140,9 @@ POSE_RE = re.compile(r"\[W04AI\] NPC_POSE npc=(\S+) pose=(stand|sit|lie)\b")
 NPC_ADDRESS = {
     "kwonjun": re.compile(r"권\s*[준쥰]|(?<![a-z])kwon[\s-]*jung?(?![a-z])", re.IGNORECASE),
     "itoa": re.compile(r"이\s*토\s*[아알]|(?<![a-z])i[\s-]*to[\s-]*ar?(?![a-z])", re.IGNORECASE),
-    "sensei": re.compile(r"센\s*세|(?<![a-z])sensei(?![a-z])", re.IGNORECASE),
+    "sensei": re.compile(r"(?:센\s*세(?!이?\s*2(?![0-9]))|(?<![a-z])sensei(?![a-z]|\s*2(?![0-9])))", re.IGNORECASE),
+    "mallangnong": re.compile(r"말\s*랑\s*농|(?<![a-z])mal[\s-]*lang[\s-]*nong(?![a-z])", re.IGNORECASE),
+    "sensei2": re.compile(r"(?:센\s*세이?|(?<![a-z])sensei)\s*2(?![0-9])", re.IGNORECASE),
 }
 NPC_ALIASES = {"itoa": ("이토아", "이토하", "이토와", "토아", "ITOAR", "itoar", "이토")}
 SHORT_NPC_ADDRESS = r"(?<!\w){}(?=(?:한테|에게|야|아|가|는)?(?!\w))"
@@ -207,7 +209,8 @@ def npc_named(text, npc, display_name):
     if NPC_ADDRESS[npc].search(text):
         return True
     names = list(NPC_ALIASES.get(npc, ()))
-    if display_name and display_name != persona_store.DEFAULT_NPC_NAMES[npc]:
+    default = persona_store.DEFAULT_NPC_NAMES[npc]
+    if display_name and display_name not in (default, default.lstrip("๖")):
         names.append(display_name)
     for name in names:
         pattern = SHORT_NPC_ADDRESS if name in ("토아", "이토") else r"(?<![a-z]){}(?![a-z])"

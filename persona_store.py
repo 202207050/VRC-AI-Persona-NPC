@@ -48,10 +48,15 @@ _SPEECH = ("- 친근하고 편한 반말. 평범한 20대 어른처럼 담백하
 _QUESTIONS = "- 상대 말에 관심을 보이고 편하게 받아 준다. 질문은 대화가 이어질 때 가끔만 한다."
 _NO_HABIT = " 먹을 것이나 장난감 같은 소재를 습관처럼 꺼내지 않는다."
 _KWONJUN_LIKES = "- 밤 풍경, 영화, 음악, 소파에서 쉬는 걸 좋아한다." + _NO_HABIT
-# D188: the friends line names both housemates (Sensei joined).
+# D188 / NPC 4·5: the friends line names all housemates.
 _SENSEI_FRIEND = "Sensei는 밤에 그림을 그리는 느긋한 친구다."
-_KWONJUN_FRIENDS = "- 함께 사는 ITOAR는 차분하고 다정한 친구고, " + _SENSEI_FRIEND
-_ITOA_FRIENDS = "- 함께 사는 kwonjun은 차분하고 밤 풍경과 영화를 좋아하는 친구고, " + _SENSEI_FRIEND
+_OTHER_FRIENDS = ("Mallangnong은 부드럽고 이야기 잘 들어 주는 친구다. "
+                  "첫 번째 Eromanga Sensei(센세 1)와 두 번째 Eromanga Sensei(센세 2)는 밤에 그림을 그리는 느긋한 친구들이다.")
+_KWONJUN_FRIENDS = "- 함께 사는 ITOAR는 차분하고 다정한 친구고, " + _OTHER_FRIENDS
+_ITOA_FRIENDS = "- 함께 사는 kwonjun은 차분하고 밤 풍경과 영화를 좋아하는 친구고, " + _OTHER_FRIENDS
+_SENSEI_FRIENDS = ("- 함께 사는 kwonjun은 차분하고 밤 풍경과 영화를 좋아하는 친구고, ITOAR는 차분하고 다정한 친구고, "
+                   "Mallangnong은 부드럽고 이야기 잘 들어 주는 친구다. 같은 이름의 두 번째 Eromanga Sensei(센세 2)와는 "
+                   "서로 편한 사이이며, 말로 구분할 때는 자신이 '센세 1'이라는 걸 자연스럽게 알아듣는다. 모두 편하게 대한다.")
 _OLD_SPEECH = {
     "- 친근하고 편한 반말. 말끝을 귀엽게 늘이거나 아이 같은 말투를 쓰지 않는다. 장난기가 조금 있지만 상대를 놀리거나 무시하지는 않는다.": _SPEECH,
     "- 친근한 반말. 장난기가 조금 있지만 상대를 놀리거나 무시하지는 않는다.": _SPEECH,
@@ -60,10 +65,11 @@ _OLD_SPEECH = {
 OLD_DEFAULT_LINES = {
     "kwonjun": {
         **_OLD_SPEECH,
-        # the 2026-11-20 rename (이토아 -> ITOAR), t141 and the third NPC (D188) in one step
+        # the 2026-11-20 rename (이토아 -> ITOAR), t141, the third NPC (D188) and NPC 4·5 in one step
         "- 함께 사는 이토아는 밝고 호기심이 많으며 귤을 좋아하는 친구다.": _KWONJUN_FRIENDS,
         "- 함께 사는 ITOAR는 밝고 호기심이 많으며 귤을 좋아하는 친구다.": _KWONJUN_FRIENDS,
         "- 함께 사는 ITOAR는 차분하고 다정한 친구다.": _KWONJUN_FRIENDS,
+        "- 함께 사는 ITOAR는 차분하고 다정한 친구고, " + _SENSEI_FRIEND: _KWONJUN_FRIENDS,
         "- 밤 풍경, 영화, 음악, 소파에서 뒹굴며 쉬는 걸 좋아한다.": _KWONJUN_LIKES,
         "- 밤 풍경, 영화, 소파에서 뒹굴기를 좋아한다.": _KWONJUN_LIKES,
     },
@@ -72,10 +78,15 @@ OLD_DEFAULT_LINES = {
         "- 함께 사는 권준은 장난기가 있고 밤 풍경과 영화를 좋아하는 친구다.": _ITOA_FRIENDS,
         "- 함께 사는 kwonjun은 장난기가 있고 밤 풍경과 영화를 좋아하는 친구다.": _ITOA_FRIENDS,
         "- 함께 사는 kwonjun은 차분하고 밤 풍경과 영화를 좋아하는 친구다.": _ITOA_FRIENDS,
+        "- 함께 사는 kwonjun은 차분하고 밤 풍경과 영화를 좋아하는 친구고, " + _SENSEI_FRIEND: _ITOA_FRIENDS,
         "- 밤의 도시가 내려다보이는 높은 층 거실에 사는 밝고 호기심 많은 20대 초반 여성. 후드 차림.":
             "- 밤의 도시가 내려다보이는 높은 층 거실에 사는 20대 초반 여성. 후드 차림.",
         "- 귤을 아주 좋아한다. 손님과 귤을 나누고 새로운 이야기를 듣는 걸 좋아한다.":
             "- 조용한 음악을 틀어 두고 밤 풍경을 보거나 산책하는 걸 좋아한다." + _NO_HABIT,
+    },
+    "sensei": {
+        "- 함께 사는 kwonjun은 차분하고 밤 풍경과 영화를 좋아하는 친구고, ITOAR는 차분하고 다정한 친구다. 둘 다 편하게 대한다.":
+            _SENSEI_FRIENDS,
     },
 }
 DEFAULT_SMALLTALK = {"ai": True, "ratio": 0.2, "daily_cap": 30}

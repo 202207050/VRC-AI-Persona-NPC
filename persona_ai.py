@@ -142,7 +142,7 @@ LINES_SCHEMA = {
 }
 
 LANGUAGE_REQUEST = re.compile(
-    r"(?:(?:kwonjun|itoar?|sensei|권준|이토아|센세이?)(?:아|야)?[\s,，]+)?(?:이제부터\s*|앞으로\s*|이제\s*)?"
+    r"(?:(?:kwonjun|itoar?|mallangnong|sensei(?:\s*[12])?|권준|이토아|말랑농|센세이?(?:\s*[12])?)(?:아|야)?[\s,，]+)?(?:이제부터\s*|앞으로\s*|이제\s*)?"
     r"(?:(?:대답|답변|응답|출력)(?:을|은)?\s*(?P<after>한국어|영어|일본어)로"
     r"(?:\s*(?:해|해\s*줘|해주세요|바꿔|바꿔\s*줘|바꿔주세요))?"
     r"|(?P<before>한국어|영어|일본어)로\s*(?:말해|대답해|답변해|응답해)(?:\s*(?:줘|주세요))?)"
@@ -215,6 +215,8 @@ REFUSAL = {
     "kwonjun": ("그 얘긴 여기까지 할게. 다른 얘기 하자.", "Let's leave that there and talk about something else.", "その話はここまでにしよう。別の話をしよう。"),
     "itoa": ("그건 넘어갈게. 다른 얘기 하자.", "I'll pass on that. Let's talk about something else.", "それはやめておくね。別の話をしよう。"),
     "sensei": ("음, 그 얘긴 안 할래. 다른 얘기 하자.", "Hmm, I'd rather not talk about that. Let's talk about something else.", "うーん、その話はやめとく。別の話をしよう。"),
+    "mallangnong": ("그 이야기는 여기까지 할게. 다른 얘기 나누자.", "Let's stop there and talk about something else.", "その話はここまでにして、別の話をしよう。"),
+    "sensei2": ("음, 그건 여기까지만 할래. 다른 얘기 하자.", "Hmm, let's leave that one alone. Let's talk about something else.", "うーん、その話はここまでにしとく。別の話をしよう。"),
 }
 INTERIM_LINES = {
     "search": ("잠깐만, 찾아볼게.", "Give me a moment to look that up.", "ちょっと待って、調べてみるね。"),
@@ -230,6 +232,12 @@ INTERIM_LINES = {
         "sensei": (("음, 잠깐만. 생각 좀 해 볼게.", "Hmm, one moment. Let me think.", "うーん、ちょっと待って。考えてみる。"),
                    ("조금만 기다려 줘.", "Give me a little time.", "少し待ってね。"),
                    ("잠깐. 금방 말할게.", "Just a sec. I'll tell you soon.", "ちょっと待って。すぐ話すね。")),
+        "mallangnong": (("잠깐만, 정리해서 말해 줄게.", "Hold on, let me put my thoughts together.", "ちょっと待って、整理して話すね。"),
+                        ("조금만 기다려 줄래? 생각 중이야.", "Could you wait a second? I'm thinking.", "少し待ってくれる？考え中だよ。"),
+                        ("잠깐만. 곧 대답할게.", "One moment. I'll answer soon.", "ちょっと待って。すぐ答えるね。")),
+        "sensei2": (("음, 잠깐만. 천천히 생각해 볼게.", "Hmm, give me a second to think.", "うーん、ちょっと待って。ゆっくり考えてみる。"),
+                    ("조금만 기다려 줘. 곧 말할게.", "Give me a moment. I'll answer soon.", "少し待ってね。すぐ話すよ。"),
+                    ("잠깐, 생각 정리 중이야.", "Just a sec, gathering my thoughts.", "ちょっと待って、考えをまとめてる。")),
     },
 }
 # An answer slower than this gets one short "잠깐만, 생각 중이야" first (on_interim "wait"). The waits per try stay
@@ -273,12 +281,19 @@ OUTFIT_SYNONYMS = {
     "kwonjun": "스웨터·니트·상의·윗옷 → 겉옷, 타이 → 넥타이, 구두 → 신발",
     "itoa": "후드·후디·후드티·상의·윗옷 → 겉옷, 리본·초커·넥타이·타이 → 목리본, 구두 → 신발",
     "sensei": "가디건·카디건·상의·윗옷 → 겉옷, 안대·수면안대·눈 가리개 → 눈가리개, 손장갑 → 장갑, 구두·슬리퍼 → 신발",
+    "mallangnong": "세일러·재킷·상의·윗옷 → 겉옷, 구두·운동화 → 신발",
+    "sensei2": "가디건·카디건·상의·윗옷 → 겉옷, 안대·수면안대·눈 가리개 → 눈가리개, 손장갑 → 장갑, 구두·슬리퍼 → 신발",
 }
 
 
 def outfit_rules(npc):
-    names = ", ".join(OUTFIT_TARGETS[npc])
-    return (f"- 내 outfit 토글 목록: {names}. 비슷한 말은 목록의 이름으로 바꿔 쓴다({OUTFIT_SYNONYMS[npc]}). "
+    targets = OUTFIT_TARGETS[npc]
+    names = ", ".join(targets)
+    raw = OUTFIT_SYNONYMS.get(npc, "")
+    pairs = [part.strip() for part in raw.split(",")
+             if "→" in part and part.rsplit("→", 1)[1].strip() in targets]
+    synonyms = f" 비슷한 말은 목록의 이름으로 바꿔 쓴다({', '.join(pairs)})." if pairs else ""
+    return (f"- 내 outfit 토글 목록: {names}.{synonyms} "
             f'목록에 없는 옷(셔츠·바지 등)은 "내 옷 메뉴에는 {names}만 있어."처럼 무엇이 되는지 알려 주고, '
             "옷 부탁만 했다면 가장 비슷한 토글의 입기나 벗기와 \"그대로 두기\"를 choices로 제안한다. "
             "토글은 입기(on)와 벗기(off)만 되고 느슨하게·반쯤 같은 정도 조절은 안 된다.\n")
@@ -1683,7 +1698,7 @@ class Brain:
             text = (SEARCH_ERROR if isinstance(e, SearchDeadlineExceeded) or str(e) == "search stalled"
                     else VOICE_SLOW if _server_slow(e) else VOICE_ERROR)
             if str(e) == "refusal":
-                text = REFUSAL[self.store.npc]
+                text = REFUSAL.get(self.store.npc, REFUSAL["kwonjun"])
                 info.pop("error", None)
             msg = text[0]
             if utterance is not None:

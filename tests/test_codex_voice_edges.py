@@ -241,7 +241,7 @@ def scripted_dialog(label):
 
 def smalltalk_pool_checks(folder):
     path = folder / "smalltalk.json"
-    pair = ",".join(persona_store.NPC_IDS)
+    pair = ",".join(persona_store.SMALLTALK_PAIR)
     first = scripted_dialog("첫째")
     second = scripted_dialog("둘째")
     invalid = [scripted_dialog("역순")[::-1], [{"npc": "kwonjun", "line": "홀로"}],
@@ -277,7 +277,7 @@ def smalltalk_selection_checks(folder):
     itoa = store.for_npc("itoa")
     itoa.set_smalltalk_settings({"ratio": 1.0, "daily_cap": 2})
     path = folder / "smalltalk.json"
-    write_json(path, {",".join(persona_store.NPC_IDS): [scripted_dialog("준비")]})
+    write_json(path, {",".join(persona_store.SMALLTALK_PAIR): [scripted_dialog("준비")]})
     with patch.object(smalltalk, "SCRIPT", path):
         chat = smalltalk.SmallTalk(store)
     brain = SimpleNamespace(client=object(), smalltalk=Mock(side_effect=RuntimeError("offline fake")))

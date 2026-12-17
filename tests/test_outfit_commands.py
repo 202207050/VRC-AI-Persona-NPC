@@ -12,14 +12,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import export_cloud_prompt
 import persona_ai as ai
 from persona_npc_app import poll_output
-from persona_store import Store
+from persona_store import NPC_IDS, Store
 
 
-TARGETS = {
+KNOWN_TARGETS = {
     "kwonjun": ["겉옷", "넥타이", "양말", "신발"],
     "itoa": ["겉옷", "신발", "목리본"],
     "sensei": ["겉옷", "신발", "눈가리개", "장갑"],
 }
+TARGETS = {npc: list(ai.OUTFIT_TARGETS[npc]) for npc in NPC_IDS}
 
 
 class OutfitCommandsTest(unittest.TestCase):
@@ -39,6 +40,11 @@ class OutfitCommandsTest(unittest.TestCase):
         )
 
     def test_exact_toggle_payload_and_prompt_for_each_npc(self):
+        self.assertEqual(set(TARGETS), {"kwonjun", "itoa", "sensei", "mallangnong", "sensei2"})
+        for npc, targets in KNOWN_TARGETS.items():
+            self.assertEqual(TARGETS[npc], targets)
+        for npc, targets in TARGETS.items():
+            self.assertTrue(targets, npc)
         for npc, targets in TARGETS.items():
             brain = self.brains[npc]
             for target in targets:

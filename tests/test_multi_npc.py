@@ -50,7 +50,8 @@ class MultiNpcTests(StoreFixture):
                         + gaze.LISTEN_ON, encoding="utf-8")
         tail = app.LogTail(str(path))
         try:
-            self.assertEqual(tail.npc_state, {"kwonjun": True, "itoa": False, "sensei": False})
+            self.assertEqual(tail.npc_state, {"kwonjun": True, "itoa": False, "sensei": False,
+                                              "mallangnong": False, "sensei2": False})
             self.assertEqual(list(tail.lines()), [])
         finally:
             tail.close()
@@ -180,6 +181,29 @@ class MultiNpcTests(StoreFixture):
         mic.push(gaze.speech(1.0))
         mic.push(gaze.room(1.4))
         self.assertEqual(app.replies.get(timeout=5)["npc"], "kwonjun")
+
+    def test_npc45_address_and_language_requests(self):
+        self.assertTrue(app.npc_named("말랑농 안녕", "mallangnong", "Mallangnong"))
+        self.assertTrue(app.npc_named("Mallangnong, hi", "mallangnong", "Mallangnong"))
+        self.assertTrue(app.npc_named("센세 2 안녕", "sensei2", "Eromanga Sensei"))
+        self.assertFalse(app.npc_named("센세 2 안녕", "sensei", "Eromanga Sensei"))
+        self.assertFalse(app.npc_named("센세이 2 안녕", "sensei", "Eromanga Sensei"))
+        self.assertFalse(app.npc_named("sensei2 hi", "sensei", "Eromanga Sensei"))
+        self.assertTrue(app.npc_named("sensei2 hi", "sensei2", "Eromanga Sensei"))
+        self.assertFalse(app.npc_named("Eromanga Sensei 2", "sensei", "Eromanga Sensei"))
+        self.assertTrue(app.npc_named("Eromanga Sensei 2", "sensei2", "Eromanga Sensei"))
+        self.assertTrue(app.npc_named("센세 1 안녕", "sensei", "Eromanga Sensei"))
+        self.assertFalse(app.npc_named("센세 1 안녕", "sensei2", "Eromanga Sensei"))
+        self.assertTrue(app.npc_called("말랑농, 이리 와", "mallangnong", "Mallangnong"))
+        self.assertTrue(app.npc_called("센세 2, 이리 와", "sensei2", "Eromanga Sensei"))
+        self.assertFalse(app.npc_called("센세 2, 이리 와", "sensei", "Eromanga Sensei"))
+        self.assertFalse(app.npc_called("센세 2 이리 와", "sensei", "Eromanga Sensei"))
+        self.assertTrue(app.npc_called("센세 1, 이리 와", "sensei", "Eromanga Sensei"))
+        self.assertFalse(app.npc_called("센세 1, 이리 와", "sensei2", "Eromanga Sensei"))
+        self.assertTrue(app.npc_called("이토아 2분만 기다려", "itoa", "ITOAR"))
+        self.assertEqual(persona_ai.output_language_reply("말랑농, 영어로 말해 줘")["output_language"], "en")
+        self.assertEqual(persona_ai.output_language_reply("센세 2, 일본어로 대답해 줘")["output_language"], "ja")
+        self.assertEqual(persona_ai.output_language_reply("sensei1, 한국어로 말해 줘")["output_language"], "ko")
 
 
 

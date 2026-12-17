@@ -15,8 +15,13 @@ DIALOG_REQUEST = re.compile(
     r"(?:먼저\s*)?(?:대화|얘기|이야기|잡담)(?:를)?\s*(?:한번\s*|한\s*번\s*)?"
     r"(?:해(?:\s*(?:봐요?|줘|줄래|볼래|주세요))?|하(?:자|라고|도록))(?=$|[\s.!?,…！？。])", re.IGNORECASE
 )
-REACTION_NAMES = {"kwonjun": ("kwonjun", "권준", "권준이"), "itoa": ("itoa", "itoar", "이토아"),
-                  "sensei": ("sensei", "센세", "센세이")}
+REACTION_NAMES = {
+    "kwonjun": ("kwonjun", "권준", "권준이"),
+    "itoa": ("itoa", "itoar", "이토아"),
+    "sensei": ("sensei", "sensei 1", "sensei1", "eromanga sensei 1", "센세", "센세이", "센세 1", "센세1", "센세이 1", "센세이1"),
+    "mallangnong": ("mallangnong", "말랑농"),
+    "sensei2": ("sensei 2", "sensei2", "eromanga sensei 2", "센세 2", "센세2", "센세이 2", "센세이2"),
+}
 
 
 def requested(text):
@@ -28,7 +33,7 @@ def _vocative(line, names, bare_start=False):
     Plain mentions such as '이토아가 그러더라' or '이토아는 뭐 좋아해?' are not. bare_start: a name that
     opens the sentence followed by a space ('이토아 이리 와') also counts."""
     names = "|".join(re.escape(name) for name in sorted(set(filter(None, names)), key=len, reverse=True))
-    bare = r"|\s+" if bare_start else ""
+    bare = r"|\s+(?![12](?:\s|[,.!?…！？，]|아|야|\s*씨|$))" if bare_start else ""
     start = rf"^\s*(?:야[ ,]+)?(?:{names})(?:(?:아|야|\s*씨)(?=\s|[,.!?…！？，]|$)|\s*[,，:!?！？]|${bare})"
     inside = rf"[,.!?…，]\s*(?:야[ ,]+)?(?:{names})(?:(?:아|야|\s*씨)(?=\s|[,.!?…！？，]|$)|\s*[,，:!?！？]|$)"
     return re.search(start + "|" + inside, line, re.IGNORECASE) is not None
