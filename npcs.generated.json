@@ -19,7 +19,7 @@
     {"id": "sensei", "name": "๖Eromanga Sensei", "spoken": "Eromanga Sensei (센세 1)", "letter": "s", "default_on": false, "host_only": true, "off_in_public": true,
      "outfit": ["겉옷", "신발", "눈가리개", "장갑"]},
     {"id": "mallangnong", "name": "Mallangnong", "letter": "m", "default_on": false, "host_only": true, "off_in_public": true,
-     "outfit": ["겉옷", "신발"]},
+     "outfit": ["카라", "넥타이", "장갑", "스타킹"]},
     {"id": "sensei2", "name": "๖Eromanga Sensei", "spoken": "Eromanga Sensei (센세 2)", "letter": "e", "default_on": false, "host_only": true, "off_in_public": true,
      "outfit": ["겉옷", "신발", "눈가리개", "장갑"]}
   ]
